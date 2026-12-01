@@ -16,6 +16,29 @@ This section displays information about the sender of the email. To prevent oper
 
 > 'lhmailconv','mail_see_unhidden_email'
 
+Without this permission, the sender's email address is masked in the UI according to the configured e-mail masking options.
+
+#### Copy sender e-mail address
+
+To allow an operator to copy the sender's email address using the copy icon next to the sender, they must have the following permission:
+
+> 'lhmailconv','copy_email_address'
+
+* Without this permission, the copy icon is not displayed.
+* With this permission, clicking the copy icon fetches the full, unmasked sender email address from the server and copies it to the clipboard — even if the operator does **not** have `'lhmailconv','mail_see_unhidden_email'` and only sees the masked address on screen.
+* The server endpoint validates that the operator has `'lhmailconv','copy_email_address'` and read access to the ticket (including archived tickets) before returning the email address.
+
+#### E-mail masking options
+
+When email addresses are masked (because `'lhmailconv','mail_see_unhidden_email'` is not granted), the masking format can be customized under **System configuration → Mail settings → E-mail masking options** (requires `'lhmailconv','mailbox_manage'`):
+
+* **Minimum local-part length to show prefix** (default: `3`) - If the part before `@` has length less than or equal to this value, no characters from it are shown.
+* **Maximum visible characters of local-part** (default: `10`) - Maximum number of leading characters to keep (never more than half of the local-part). Set to `0` to hide the entire local-part.
+* **Mask string** (default: `***`) - Replacement string used for hidden characters.
+* **Mask domain as well** (default: disabled) - When enabled, the domain part after `@` is also replaced with the mask string (e.g., `john***@***`).
+
+The settings page includes a live preview of how sample email addresses (`john.doe@example.com`, `ab@example.com`) are masked with the current options.
+
 ### Phone
 
 There are two related permissions for displaying phone numbers:
@@ -80,6 +103,7 @@ Most actions are additionally limited by **write access** to the ticket - the op
 | Print | No dedicated permission. Without `'lhmailconv','mail_see_unhidden_email'` e-mail addresses are masked in the printout |
 | Delete ticket | `'lhmailconv','delete_conversation'` |
 | Block sender | `'lhmailconv','block_sender'` |
+| Copy sender e-mail address | Read access and `'lhmailconv','copy_email_address'` (copies the unmasked address even without `'lhmailconv','mail_see_unhidden_email'`) |
 | Change mailbox | `'lhmailconv','change_mailbox'` |
 | Reply, `Send as Closed`, `Send as Active` | Write access only |
 | `Send as New` | `'lhmailconv','send_as_new'` |
