@@ -82,3 +82,85 @@ The Export hash can be changed in:
 > System configuration > Live Help configuration > Chat configuration > Misc > Chats export secret hash
 
 Set it to a length of at least 50 characters.
+
+## Content Security Policy (CSP)
+
+Live Helper Chat sends a `Content-Security-Policy` HTTP header on private (permission-protected) and back-office routes.
+
+* `frame-ancestors 'self'` (plus `allow_iframe_domain` if configured) is sent on all permission-protected and `site_admin` routes to prevent clickjacking.
+* On routes that require user permissions, `script-src`, `style-src`, and `connect-src` directives are also enforced by default to restrict where JavaScript, CSS, and AJAX/WebSocket requests can be loaded from or sent to.
+
+### Configuration in `settings/settings.ini.php`
+
+CSP is enabled by default even if the `csp` block is not yet present in your `settings/settings.ini.php`. To customize or disable it, add the `csp` array under the `site` section:
+
+```php
+'csp' => array(
+    'enabled' => true,
+    'script_src' => "'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com",
+    'style_src' => "'self' 'unsafe-inline'",
+    'connect_src' => "'self' https://maps.googleapis.com",
+),
+```
+
+How each setting works:
+
+* `enabled` — set to `false` to disable `script-src`, `style-src`, and `connect-src` (`frame-ancestors` remains active).
+* `script_src` — allows external `<script src="...">` files only from the same origin (`'self'`) and Google Maps (`https://maps.googleapis.com`). `'unsafe-inline'` and `'unsafe-eval'` are included because Live Helper Chat templates and AngularJS rely on inline scripts and expression evaluation. Any script from another domain is blocked.
+* `style_src` — allows external stylesheets only from `'self'` while permitting inline `<style>` tags and `style="..."` attributes (`'unsafe-inline'`).
+* `connect_src` — restricts `XMLHttpRequest` (AJAX), `fetch()`, `WebSocket`, `EventSource`, and `sendBeacon()` calls to `'self'` and `https://maps.googleapis.com`.
+* Setting any directive (`script_src`, `style_src`, or `connect_src`) to an empty string (`''`) omits that directive from the header.
+
+### Adding external domains
+
+If your installation uses features or extensions that communicate with external origins from the browser, append those origins to the corresponding directive in `settings/settings.ini.php`:
+
+* **NodeJS / Centrifugo / WebSocket helper** on a separate subdomain or port: add its origin (for example `wss://ws.example.com`) to `connect_src`.
+* **Custom admin themes, fonts, CDNs, or extensions**: add their domains to `script_src`, `style_src`, or `connect_src` as needed.
+
+### Per-view CSP rules in `module.php`
+
+Individual module views (including custom extensions) can append origins only for that specific route by defining a `csp` array in `$ViewList` inside `module.php`. For example, `system/update` allows `https://livehelperchat.com` in `connect_src` only on the update page rather than globally:
+
+```php
+$ViewList['update'] = array(
+    'params' => array(),
+    'uparams' => array('action','scope'),
+    'functions' => array( 'performupdate' ),
+    'csp' => array(
+        'connect_src' => 'https://livehelperchat.com'
+    )
+);
+```
+
+## Blocking BBCode tags for visitors
+
+Visitors can include BBCode tags directly in chat messages. Disabling tags that visitors do not need reduces the risk of external tracking images (`[img]`), phishing or malicious links (`[url]`), unwanted embeds (`[youtube]`), or spoofed interactive elements in the operator back office.
+
+You can configure BBCode restrictions in:
+
+> System configuration > Live Help configuration > Automation > BBCode configuration (`system/bbcode`)
+
+For each BBCode tag you can independently check:
+
+* **Disable for visitor messages** — prevents the tag from being rendered in visitor messages and hides it from the visitor BBCode toolbar.
+* **Disable for operator messages** — prevents the tag from being rendered in operator messages and hides it from the operator editor toolbar.
+
+Common tags to consider disabling for visitors if you do not need them:
+
+* `[img]` — prevents visitors from embedding external images (which can leak operator IP addresses or trigger external requests).
+* `[url]` — disables clickable `[url]` links from visitors.
+* `[youtube]` — prevents embedded YouTube iframes.
+* `[paypal]`, `[link_trigger]`, `[button_action]`, `[survey]`, `[fupload]`, `[baseurl]`, `[loc]` — interactive or system-oriented tags generally meant for operators/bots rather than visitors.
+
+### Whitelisting allowed URL domains for visitors
+
+Under the `[url]` option on the same **BBCode configuration** page, you can configure a domain whitelist for visitor messages:
+
+```text
+example.com,support.example.org||⚠️ Disallowed Link ⚠️: {url}
+```
+
+* List allowed domains separated by commas (subdomains of listed domains are also allowed).
+* Append `||` followed by a message template containing `{url}` as the placeholder.
+* Any URL in a visitor message that does not match the whitelist is automatically defanged (`https[:]//` and `[.]`) and displayed with your placeholder instead of a clickable link.
