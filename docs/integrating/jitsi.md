@@ -79,7 +79,30 @@ Choose one of the following modes:
     *   **JaaS API Key ID (kid)**: Your JaaS API Key ID (e.g., `vpaas-magic-cookie-.../key-id`).
     *   **JaaS RSA Private Key (PEM)**: Your RSA private key in PEM format.
 
-### 3. Starting a Call
+### 3. Content Security Policy (CSP) in Live Helper Chat
+
+> **Important:** Live Helper Chat enforces a [Content Security Policy (CSP)](../security.md#content-security-policy-csp) by default on permission-protected back-office routes, including the operator Jitsi call page (`jitsi/joinoperator`). Because this page loads `https://<your-jitsi-domain>/external_api.js`, the browser will block Jitsi unless your Jitsi server origin is allowed in `settings/settings.ini.php`.
+
+Add your Jitsi domain (for example `https://meet.jit.si`, `https://jitsi.yourdomain.com`, or `https://8x8.vc` for 8x8 JaaS) to `script_src` and `connect_src` under the `site` -> `csp` section of `settings/settings.ini.php`:
+
+```php
+'csp' => array(
+    'enabled' => true,
+    'report_only' => false,
+    'log_violations' => true,
+    'script_src' => "'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://meet.jit.si",
+    'style_src' => "'self' 'unsafe-inline' https://fonts.googleapis.com",
+    'connect_src' => "'self' https://maps.googleapis.com https://meet.jit.si",
+    'worker_src' => "'self' blob:",
+    'object_src' => "'none'",
+    'base_uri' => "'self'",
+    'form_action' => "'self'",
+),
+```
+
+If Jitsi still fails to load in the operator window, check the browser developer console or **System Configuration -> Audit (Audit Logs)** filtered by category `csp` to see which origin or directive was blocked.
+
+### 4. Starting a Call
 
 Once enabled, operators will see a **Jitsi Call** section in the chat's right-hand information panel with **Invite to Video Call** and **Invite to Voice Call** actions. Visitors cannot join the Jitsi room until the operator joins first.
 
