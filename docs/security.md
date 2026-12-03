@@ -19,6 +19,7 @@ The **Status/security checks** table automatically highlights issues sorted by s
 * **Auto login** — warns if [auto login](users/auto-login.md) is enabled, flags weak autologin secrets (fewer than 32 characters), and shows the number of predefined login links (`user/autologinconfig`).
 * **Debug output** — flags if [`debug_output`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L13) is enabled in `settings/settings.ini.php` (see [Debug](debug.md)).
 * **iFrame embedding** — warns if [`allow_iframe`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L40-L41) is enabled (which sets `SameSite=None` on session cookies) and shows the configured `allow_iframe_domain`.
+* **Content Security Policy (CSP)** — checks whether [`csp`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L42-L47) is enabled, warns if it is in `report_only` mode, and shows whether violation logging is active (see [Content Security Policy (CSP)](#content-security-policy-csp)).
 * **Password policy** — checks minimum password length (`>= 8`), failed login attempt limit, password expiration, and login IP restriction (see [Password requirements](users/password-requirements.md), `user/passwordrequirements`).
 * **One login per account** — checks whether [`one_login_per_account`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L27) is enabled in `settings/settings.ini.php`.
 * **Back office URL** — checks whether the default `site_admin` back-office URL in [`default_admin_site_access`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L35) has been replaced with a custom site access (see [How to limit/protect back office access](#how-to-limitprotect-back-office-access)).
@@ -111,8 +112,8 @@ Set it to a length of at least 50 characters.
 
 Live Helper Chat sends a `Content-Security-Policy` HTTP header on private (permission-protected) and back-office routes.
 
-* `frame-ancestors 'self'` (plus `allow_iframe_domain` if configured) is sent on all permission-protected and `site_admin` routes to prevent clickjacking.
-* On routes that require user permissions, `script-src`, `style-src`, and `connect-src` directives are also enforced by default to restrict where JavaScript, CSS, and AJAX/WebSocket requests can be loaded from or sent to.
+* `frame-ancestors 'self'` (plus `allow_iframe_domain` if configured) is sent on all permission-protected and `site_admin` routes to prevent clickjacking, together with `X-Content-Type-Options: nosniff` (prevents MIME-sniffing) and `Referrer-Policy: strict-origin-when-cross-origin` (prevents leaking admin paths, chat IDs, and query parameters in `Referer` headers).
+* On routes that require user permissions, `script-src`, `style-src`, `connect-src`, `worker-src`, `object-src`, `base-uri`, and `form-action` directives are also enforced by default to restrict where JavaScript, CSS, AJAX/WebSocket requests, Web Workers, plugins/objects, base URLs, and form submissions can be loaded from or sent to.
 
 ### Configuration in `settings/settings.ini.php`
 
@@ -121,19 +122,31 @@ CSP is enabled by default even if the [`csp`](https://github.com/LiveHelperChat/
 ```php
 'csp' => array(
     'enabled' => true,
+    'report_only' => false,
+    'log_violations' => true,
     'script_src' => "'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com",
-    'style_src' => "'self' 'unsafe-inline'",
+    'style_src' => "'self' 'unsafe-inline' https://fonts.googleapis.com",
     'connect_src' => "'self' https://maps.googleapis.com",
+    'worker_src' => "'self' blob:",
+    'object_src' => "'none'",
+    'base_uri' => "'self'",
+    'form_action' => "'self'",
 ),
 ```
 
 How each setting works:
 
-* `enabled` — set to `false` to disable `script-src`, `style-src`, and `connect-src` (`frame-ancestors` remains active).
+* `enabled` — set to `false` to disable `script-src`, `style-src`, `connect-src`, `worker-src`, `object-src`, `base-uri`, and `form-action` (`frame-ancestors`, `X-Content-Type-Options`, and `Referrer-Policy` remain active).
+* `report_only` — set to `true` to send `script-src`, `style-src`, `connect-src`, `worker-src`, `object-src`, `base-uri`, and `form-action` in `Content-Security-Policy-Report-Only` instead of blocking (useful for troubleshooting custom extensions), while keeping `frame-ancestors` enforced in `Content-Security-Policy`.
+* `log_violations` — enabled by default (`true`); adds `report-uri` pointing to `audit/logjserror` and stores browser CSP violation reports in the Audit log under the `csp` category (works in both enforced and `report_only` modes). Set to `false` to disable.
 * `script_src` — allows external `<script src="...">` files only from the same origin (`'self'`) and Google Maps (`https://maps.googleapis.com`). `'unsafe-inline'` and `'unsafe-eval'` are included because Live Helper Chat templates and AngularJS rely on inline scripts and expression evaluation. Any script from another domain is blocked.
-* `style_src` — allows external stylesheets only from `'self'` while permitting inline `<style>` tags and `style="..."` attributes (`'unsafe-inline'`).
+* `style_src` — allows external stylesheets only from `'self'` and `https://fonts.googleapis.com` (injected by the Google Maps JS API), while permitting inline `<style>` tags and `style="..."` attributes (`'unsafe-inline'`).
 * `connect_src` — restricts `XMLHttpRequest` (AJAX), `fetch()`, `WebSocket`, `EventSource`, and `sendBeacon()` calls to `'self'` and `https://maps.googleapis.com`.
-* Setting any directive (`script_src`, `style_src`, or `connect_src`) to an empty string (`''`) omits that directive from the header.
+* `worker_src` — restricts Web Workers to `'self'` and `blob:` (required by voice message MP3/WASM encoding and the Ace editor).
+* `object_src` — defaults to `'none'` to block `<object>`, `<embed>`, and `<applet>` elements.
+* `base_uri` — defaults to `'self'` to prevent injected `<base>` tags from hijacking relative URLs.
+* `form_action` — defaults to `'self'` to prevent redirecting form submissions to external domains.
+* Setting any directive (`script_src`, `style_src`, `connect_src`, `worker_src`, `object_src`, `base_uri`, or `form_action`) to an empty string (`''`) omits that directive from the header.
 
 ### Adding external domains
 
@@ -188,3 +201,15 @@ example.com,support.example.org||⚠️ Disallowed Link ⚠️: {url}
 * List allowed domains separated by commas (subdomains of listed domains are also allowed).
 * Append `||` followed by a message template containing `{url}` as the placeholder.
 * Any URL in a visitor message that does not match the whitelist is automatically defanged (`https[:]//` and `[.]`) and displayed with your placeholder instead of a clickable link.
+
+## Exposing environment information (`expose_env`)
+
+To avoid exposing server paths, environment variables, `$_SERVER` contents, database configuration (`SHOW variables`), and `phpinfo()` in the back office (`audit/configuration`), those sections are hidden by default — even for users with the `lhaudit -> see_system` permission.
+
+They are only displayed when `expose_env` is configured in `settings/settings.ini.php` under the `site` section with explicit allowed IP addresses or IP ranges, and the current operator's IP matches:
+
+```php
+'expose_env' => '', // Default: hidden for all IPs. E.g. '127.0.0.1,192.168.1.0/24'
+```
+
+Leave `expose_env` empty (`''`) in production, or restrict it strictly to trusted administrator IPs while troubleshooting. See [Debugging Application: Exposing Environment Information](debug.md#exposing-environment-information-expose_env) for supported IP range formats and usage details.

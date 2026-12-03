@@ -41,7 +41,33 @@ Notes:
 
 * `debug_output` takes precedence: when it is enabled, the exception is printed and the request exits, so nothing is written to `cache/default.log`. Disable it to collect log entries.
 * PHP fatal errors that are not exceptions (memory exhaustion, `max_execution_time`, parse errors) are not handled by these handlers and will not appear in this log.
-* Make sure `cache/` is writable by the web server and that `cache/default.log` is not reachable over HTTP — log entries may contain request data and stack traces. `System configuration` contains a security check for this.
+* Make sure `cache/` is writable by the web server and that `cache/default.log` is not reachable over HTTP — log entries may contain request data and stack traces. See the [Quick security review (`system/update`)](security.md#quick-security-review-systemupdate) for a built-in check.
+
+## Exposing Environment Information (`expose_env`)
+
+For security reasons, sensitive diagnostic sections on `System configuration > Audit (Configuration)` (`audit/configuration`) are hidden by default even for operators with the `lhaudit -> see_system` permission:
+
+* **Database variables** (`SHOW variables` table)
+* **Server info** and full `$_SERVER` dump
+* **`phpinfo`**
+
+To view these sections while debugging, set `expose_env` in `settings/settings.ini.php` under the `site` section to one or more allowed IP addresses or IP ranges (the same format as Rest API IP restrictions):
+
+```php
+'site' => array (
+    // ...
+    'expose_env' => '127.0.0.1,192.168.1.0/24',
+),
+```
+
+Supported formats (comma-separated string or array):
+
+* Single IP: `127.0.0.1`
+* Wildcard: `192.168.1.*`
+* CIDR: `192.168.1.0/24`
+* Start–end range: `192.168.1.1-192.168.1.50`
+
+The default value is `''` (empty), which keeps these sections hidden for everyone. Clear `expose_env` again once you finish debugging (see [Security: Exposing environment information](security.md#exposing-environment-information-expose_env)).
 
 ## Disabling Cache
 
@@ -94,6 +120,8 @@ You can search for JavaScript errors using these search attributes:
 
 *   Category - `js`
 *   Source - `lhc`
+
+You can also log browser CSP violations through the same `audit/logjserror` endpoint under Category `csp` by enabling `log_violations` in [Content Security Policy (CSP)](security.md#content-security-policy-csp).
 
 ### Using JavaScript Logs
 
