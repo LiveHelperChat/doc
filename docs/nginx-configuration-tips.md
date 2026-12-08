@@ -322,6 +322,11 @@ server {
         proxy_pass $backend_server;
     }
 
+    # Public REST API module - public/visitor endpoints (isonline, isonlinechat, onlineimage, lang, etc.)
+    location ~ "^/([a-z]{2,3}/)?restapipublic/(.*)$" {
+        proxy_pass $backend_server;
+    }
+
     # Captcha module
     location ~ "^/([a-z]{2,3}/)?captcha/captchastring(/.*)?$" {
         proxy_pass $backend_server;

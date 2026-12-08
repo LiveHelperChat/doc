@@ -83,23 +83,38 @@ this module can be used for custom status widget generation. Integration LHC wit
 
 Chat exports data in JSON format. Module also supports PJSON
 
+## Public REST API (`restapipublic/`)
+
+Endpoints that do not require REST API authentication (such as widget/visitor online status checks, embeddable status images, translations, and hash-authenticated visitor actions) are served under the `restapipublic/` module:
+
+*   `/restapipublic/isonline`
+*   `/restapipublic/isonlinechat/{chat_id}`
+*   `/restapipublic/isonlinedepartment/{department_id}`
+*   `/restapipublic/isonlineuser/{user_id}`
+*   `/restapipublic/onlineimage`
+*   `/restapipublic/lang/{ns}`
+*   `/restapipublic/addmsguser`
+*   `/restapipublic/closechatasvisitor`
+
+This allows you to restrict `/restapi/` at the web server / firewall level without breaking the visitor widget or public status badges. Legacy `/restapi/*` paths for these endpoints remain supported for backward compatibility and log each call to the Audit log under the `depreciations` category so you can identify any remaining callers.
+
 ## How to check is anyone online?
 
-[http://demo.livehelperchat.com/index.php/restapi/isonline](http://demo.livehelperchat.com/index.php/restapi/isonline) -  for general check
+[http://demo.livehelperchat.com/index.php/restapipublic/isonline](http://demo.livehelperchat.com/index.php/restapipublic/isonline) -  for general check
 
-[http://demo.livehelperchat.com/index.php/restapi/isonline?callback=loadCallBack](http://demo.livehelperchat.com/index.php/restapi/isonline?callback=loadCallBack) - for PJSON, callback value can be any
+[http://demo.livehelperchat.com/index.php/restapipublic/isonline?callback=loadCallBack](http://demo.livehelperchat.com/index.php/restapipublic/isonline?callback=loadCallBack) - for PJSON, callback value can be any
 
 ## How to check is user online?
 
-[http://demo.livehelperchat.com/index.php/restapi/isonlineuser/1](http://demo.livehelperchat.com/index.php/restapi/isonlineuser/1) - last parameters is user id
+[http://demo.livehelperchat.com/index.php/restapipublic/isonlineuser/1](http://demo.livehelperchat.com/index.php/restapipublic/isonlineuser/1) - last parameters is user id
 
-[http://demo.livehelperchat.com/index.php/restapi/isonlineuser/1?callback=loadCallBack](http://demo.livehelperchat.com/index.php/restapi/isonlineuser/1?callback=loadCallBack) - last parameters is user id
+[http://demo.livehelperchat.com/index.php/restapipublic/isonlineuser/1?callback=loadCallBack](http://demo.livehelperchat.com/index.php/restapipublic/isonlineuser/1?callback=loadCallBack) - last parameters is user id
 
 ## How to check is department online?
 
-[http://demo.livehelperchat.com/index.php/restapi/isonlinedepartment/1](http://demo.livehelperchat.com/index.php/restapi/isonlinedepartment/1) - last parameters is department id. This function checks for online department explicit. That means if for user is assigned all departments department will be offline.
+[http://demo.livehelperchat.com/index.php/restapipublic/isonlinedepartment/1](http://demo.livehelperchat.com/index.php/restapipublic/isonlinedepartment/1) - last parameters is department id. This function checks for online department explicit. That means if for user is assigned all departments department will be offline.
 
-[http://demo.livehelperchat.com/index.php/restapi/isonlinedepartment/1?callback=loadCallback](http://demo.livehelperchat.com/index.php/restapi/isonlinedepartment/1?callback=loadCallback) - last parameters is department id
+[http://demo.livehelperchat.com/index.php/restapipublic/isonlinedepartment/1?callback=loadCallback](http://demo.livehelperchat.com/index.php/restapipublic/isonlinedepartment/1?callback=loadCallback) - last parameters is department id
 
 ## How to log online visitor?
 

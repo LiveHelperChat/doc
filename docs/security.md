@@ -83,7 +83,7 @@ Few things
         Require ip 192.168.1.2/32
     </RequireAny>   
 </Location>
-#Allow Rest API
+#Allow Rest API (public/widget endpoints live under /restapipublic/ and /widgetrestapi/)
 <Location ~ "/restapi/.*">
     SetEnvIf X-Forwarded-For "192.168.1.2" Remi
     <RequireAny>
@@ -92,6 +92,7 @@ Few things
     </RequireAny>  
 </Location>
 ```
+* Note: Public REST API endpoints (`isonline`, `isonlinechat`, `isonlinedepartment`, `isonlineuser`, `onlineimage`, `lang`, `addmsguser`, `closechatasvisitor`) live under `/restapipublic/`, so restricting `/restapi/` (e.g. matching only the exact `restapi` path segment `~*(^|/)restapi(/|$)` in Nginx) keeps `/restapipublic/` and `/widgetrestapi/` working. Calls still hitting the deprecated `/restapi/*` paths are logged in the Audit log under the `depreciations` category.
 * Change default back office url `site_admin` to something else. This step has to be done after an installation. Before doing any changes please [disable cache](debug.md#disabling-cache)
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L35
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L97

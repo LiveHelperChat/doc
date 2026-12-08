@@ -80,13 +80,13 @@ Code example 1:
 
 ```html
 <a href="//demo.livehelperchat.com/chat/start">
-    <img src="https://demo.livehelperchat.com/site_admin/restapi/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200" alt="" />
+    <img src="https://demo.livehelperchat.com/site_admin/restapipublic/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200" alt="" />
 </a>
 ```
 
 Live example:
 
-![](https://demo.livehelperchat.com/site_admin/restapi/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200)
+![](https://demo.livehelperchat.com/site_admin/restapipublic/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200)
 
 By default, the static image is not refreshed automatically. You can adapt the code to refresh the image every 60000 milliseconds (1 minute).
 
@@ -96,7 +96,7 @@ Code example 2:
 
 ```html
 <a href="//demo.livehelperchat.com/chat/start">
-    <img src="https://demo.livehelperchat.com/site_admin/restapi/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200" alt="" id="reloader" onload="setTimeout( () => { document.getElementById('reloader').src='https://demo.livehelperchat.com/site_admin/restapi/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200' + '?' + new Date().getMilliseconds() } ,60000)" />
+    <img src="https://demo.livehelperchat.com/site_admin/restapipublic/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200" alt="" id="reloader" onload="setTimeout( () => { document.getElementById('reloader').src='https://demo.livehelperchat.com/site_admin/restapipublic/onlineimage?&online=I'm%20online&offline=I'm%20offline&w=200' + '?' + new Date().getMilliseconds() } ,60000)" />
 </a>
 ```
 
