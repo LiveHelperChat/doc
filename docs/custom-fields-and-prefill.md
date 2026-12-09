@@ -50,7 +50,11 @@ Fields while defining custom chat variable which will be NOT visbile by operator
   * `chat_variable.<Variable identifier>` or `{args.chat.chat_variables_array.<Variable identifier>}` for additional chat column.
   * If you do *not* check this variable it should be accessed for additional chat columns
     * `additional_data.<Variable identifier>`
-* `Variable type` - choose data type variable should be checked against.
+* `Variable type` - choose data type variable should be checked against (`String`, `Integer`, `Decimal`, `Encrypted`, `Website cookie`, `JWT Token content field`).
+* `Try to decrypt variable first` - attempts to decrypt incoming values first and marks them as secure if decryption succeeds, otherwise falls back to the regular variable type.
+* `Require authenticated encryption (AES-256-GCM v2 only, reject legacy AES-256-CBC)` - accepts only authenticated `v2:` (`AES-256-GCM`) tokens for this variable and rejects legacy `AES-256-CBC` values.
+* `Require __varex expiration timestamp on encrypted variable` - rejects encrypted values that do not include a valid future `__varex<unix_timestamp>` expiration suffix.
+* `Require variable identifier (key-value) binding for encrypted variable` - requires `v2:` tokens authenticated with AAD matching this variable's `Variable identifier` (e.g. `pid`, `lhc.nick`, `lhc.email`), preventing values from being swapped between variables.
 
 Javascript part would look like.
 
@@ -213,55 +217,119 @@ Now in `Automation -> Additional chat variables` put `Variable identifier` as `p
 
 ## How securely pass attributes?
 
-You can securely pass attributes. User won't be able to see their values. Usefull for passing user ID etc...
+You can securely pass attributes so visitors cannot read or forge their values (useful for passing user ID, login, email, VIP tier, etc.).
 
-1. First navigate to start chat form settings (Additional form settings) - E.g [https://demo.livehelperchat.com/site_admin/chat/startchatformsettings#/panel3](https://demo.livehelperchat.com/site_admin/chat/startchatformsettings#/panel3)
-2. Enter encryptiuon key. It has to be strings not shorter than 40 characters.
-3. To encrypt on your site part you will need [https://github.com/LiveHelperChat/livehelperchat/blob/master/lhc_web/doc/autologin/lhsecurity.php](https://github.com/LiveHelperChat/livehelperchat/blob/master/lhc_web/doc/autologin/lhsecurity.php)
-At the top there is class commented out and at the bottom there is example how to encrypt data.
+### 1. Configure encryption key and chat variables
 
-The most important part is this. It encrypts data using key.
+1. Navigate to **Start chat form settings -> Default settings -> Additional form settings** (e.g. `https://demo.livehelperchat.com/site_admin/chat/startchatformsettings#/panel3`).
+2. Enter an **Encryption key** (at least 40 characters long).
+   * If you use department-specific start chat settings and leave their encryption key empty, Live Helper Chat falls back to the default encryption key.
+   * If no encryption key is configured at all, decryption fails closed — plaintext values are never accepted as encrypted.
+3. Define your variables under **System Configuration -> Additional chat variables** with `Variable type` set to **`Encrypted`** (or check `Try to decrypt variable first`).
+4. Optionally enable per-variable security rules on each variable:
+   * **`Require authenticated encryption (AES-256-GCM v2 only, reject legacy AES-256-CBC)`** — prevents CBC IV bit-flipping tampering by rejecting legacy `AES-256-CBC` tokens.
+   * **`Require __varex expiration timestamp on encrypted variable`** — prevents indefinite token replay by requiring a valid future `__varex<unix_timestamp>` suffix.
+   * **`Require variable identifier (key-value) binding for encrypted variable`** — binds each ciphertext to its `Variable identifier` (via GCM AAD) so an encrypted value from one variable (e.g. `skin_id`) cannot be pasted into another variable (e.g. `pid`).
+
+### 2. Encrypt values on your website backend
+
+Download/copy the helper class from [lhsecurity.php](https://github.com/LiveHelperChat/livehelperchat/blob/master/lhc_web/doc/autologin/lhsecurity.php).
+
+#### Recommended format: Authenticated `AES-256-GCM` (`v2:`)
+
+`lhSecurity::encrypt($data, $key, $aad = '')` produces an authenticated `v2:` token:
+
+* **Wire format:** `"v2:" . base64_encode(iv[12] . tag[16] . ciphertext)`
+* **Cipher:** `aes-256-gcm` with a random 12-byte IV and 16-byte authentication tag
+* **Key derivation:** `hash('sha256', $key, true)` (32 raw bytes, so all characters of keys ≥ 40 chars contribute entropy)
+* **Additional Authenticated Data (AAD):** optional `$aad` string matching the variable's `Variable identifier` (e.g. `playerClass`, `lhc.nick`, `lhc.email`, `pid`)
 
 ```php
-<?php echo lhSecurity::encrypt('<data_to_encrypt>,'<secret_key>')?>
-<?php echo lhSecurity::encrypt('<data_to_encrypt>__varex<unix timestamp + valid period>,'<secret_key>')?>
+// 1. Authenticated AES-256-GCM (v2)
+lhSecurity::encrypt('<data_to_encrypt>', '<secret_key>');
+
+// 2. With expiration timestamp (__varex)
+lhSecurity::encrypt('<data_to_encrypt>__varex' . (time() + 600), '<secret_key>');
+
+// 3. With expiration timestamp + variable identifier (key-value) binding (recommended)
+lhSecurity::encrypt('<data_to_encrypt>__varex' . (time() + 600), '<secret_key>', '<variable_identifier>');
 ```
 
-Example
-```js
-<script>
+#### Embed example (modern widget)
 
-    if (typeof window.lhc_var === 'undefined') {
-        window.lhc_var = {};
+```html
+<?php
+$encryptionKey = '<your_secret_key>'; // min 40 characters
+$expiresAt = time() + 600; // valid for 10 minutes
+?>
+<script>
+    var LHC_API = LHC_API || {};
+
+    if (typeof lhc_var === 'undefined') {
+        var lhc_var = {};
+    }
+
+    // Authenticated AES-256-GCM (v2) with __varex expiration and key-value binding
+    lhc_var.playerClass = '<?php echo lhSecurity::encrypt("new_player__varex" . $expiresAt, $encryptionKey, "playerClass")?>';
+    lhc_var.login = '<?php echo lhSecurity::encrypt("remdex_encrypted__varex" . $expiresAt, $encryptionKey, "lhc.nick")?>';
+    lhc_var.email = '<?php echo lhSecurity::encrypt("user@example.com__varex" . $expiresAt, $encryptionKey, "lhc.email")?>';
+
+    // Legacy AES-256-CBC (supported when "Require authenticated encryption" and "Require key-value binding" are unchecked)
+    // lhc_var.login = '<?php echo lhSecurity::encryptLegacy("remdex_encrypted", $encryptionKey)?>';
+
+    LHC_API.args = {
+        mode: 'widget',
+        lhc_base_url: '//example.com/index.php/',
+        wheight: 450,
+        wwidth: 350,
+        pheight: 520,
+        pwidth: 500,
+        leaveamessage: true,
+        check_messages: true
     };
 
-    /**
-     * We do not want that one websites would be passing variables in secure way and others not in secure way.
-     * Because we would end up in a mess just.
-     */
-    // Can be changed on the fly
-    lhc_var.login = '<?php echo lhSecurity::encrypt("remdex_encrypted","<your_secret_key>")?>'; // this has to be encrypted
-    
-    // Variable also can have valid period. E.g 30 seconds from it's definition.
-    // <user_id>__varex.<current unix time + valid period>
-    // In this scenario we are passing user_id 20 which will be valid for 30 seconds from variable definition.
-    lhc_var.user_id = '<?php echo lhSecurity::encrypt("20__varex". (time() + 30),"<your_secret_key>")?>';
-    ...
+    (function() {
+        var po = document.createElement('script'); po.type = 'text/javascript'; po.setAttribute('crossorigin', 'anonymous'); po.async = true;
+        var date = new Date();
+        po.src = '//example.com/design/defaulttheme/js/widgetv2/index.js?' + ("" + date.getFullYear() + date.getMonth() + date.getDate());
+        var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(po, s);
+    })();
+</script>
 ```
 
-If your variables can be passed insecure and secure way at the same time. You can in your embed code set
+#### Backwards compatibility & migrating from legacy `AES-256-CBC`
+
+Existing integrations using legacy `AES-256-CBC` (`base64(iv[16] . ciphertext)` / `lhSecurity::encryptLegacy()`) continue to work by default as long as `Require authenticated encryption` and `Require variable identifier (key-value) binding` remain unchecked on a variable.
+
+Recommended zero-downtime migration per variable:
+1. Leave the three strict checkboxes unchecked on the variable while your website still sends legacy `AES-256-CBC` values.
+2. Update your website backend to encrypt that variable with `lhSecurity::encrypt($val . '__varex' . (time() + 600), $key, $varIdentifier)`.
+   * Note: Even before `Require variable identifier (key-value) binding` is checked, `v2:` tokens encrypted with `$aad` already reject cross-variable swapping while still accepting unbound `v2:` tokens.
+3. Once verified, check **`Require authenticated encryption`**, **`Require __varex expiration timestamp`**, and **`Require variable identifier (key-value) binding`** on that variable.
+
+#### Testing encryption in back office
+
+In **Start chat form settings -> Additional form settings -> Encryption**, you can use the **Test encrypt/decrypt** tool to test both `AES-256-GCM (v2)` and `Legacy AES-256-CBC`, optional `Variable identifier` (key binding), `TTL sec (__varex)`, and the three enforcement toggles before enabling them on your variables.
+
+#### Forcing encrypted mode from embed code
+
+If your variables can be passed both insecurely and securely across different sites, you can force encrypted handling in your embed code:
 
 ```js
 <script>
-var LHC_API = LHC_API||{};
+var LHC_API = LHC_API || {};
 LHC_API.args = {
-vars_encrypted:true // Variables will be considered as secure even in back office they are not checked as that.
-...
+    vars_encrypted: true // Variables will be treated as encrypted even if their back-office type is not set to Encrypted.
+    // ...
+};
+</script>
 ```
 
-### What happens if decrypt fails?
+### What happens if decrypt fails or expires?
 
-Error messages will be logged as passed variable value.
+* For **Additional chat variables** (`Variable type = Encrypted`): failed or expired values are ignored — they are not saved as error strings, do not overwrite previously verified values on an active chat, and never receive the `*_secure: true` / encrypted lock badge.
+* If a visitor omits an encrypted `lhc.nick` or `lhc.email` and fills the form manually, the chat stores the form input **without** the `enhanced_encryption` lock icon (`nick_secure` / `email_secure` is not set).
+* For legacy `attr` / `attr_prefill_admin` fields, decryption errors are returned as validation errors or recorded on the field without the `secure` flag.
 
 ## How to update attributes while user already is having a chat?
 
@@ -274,7 +342,7 @@ if (typeof lhc_var === 'undefined'){
 lhc_var.gender = 'Gender Update';
 ```
 
- > :information_source: If you are passing encrypted variables and providing department. Make sure you use same encryption settings in all start chat form settings.
+ > :information_source: If you are passing encrypted variables with a department, department-specific start chat form settings use their own encryption key when set, or fall back to the default start chat form settings encryption key if left empty.
 
 
 ### Old widget
