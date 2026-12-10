@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 690" width="1160" height="690" role="img" aria-labelledby="title-widget-llm desc-widget-llm">
+  <title id="title-widget-llm">Visitor Web Widget to LLM Data Flow</title>
+  <desc id="desc-widget-llm">Step-by-step data flow showing a visitor message sent from the Web Widget through LHC Core, Redis and PHP-Resque, to the LLM via Bot REST API, and streaming/delivering the response back via NodeJS WebSockets.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 19px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12.5px; fill: #475569; }
+      .actor-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+      .actor-sub { font-size: 10.5px; fill: #f1f5f9; opacity: 0.92; }
+      .step-num { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .step-label { font-size: 11.5px; font-weight: 600; fill: #0f172a; }
+      .step-detail { font-size: 10.5px; fill: #475569; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; fill: #334155; }
+      .note-text { font-size: 11.5px; fill: #78350f; }
+    </style>
+
+    <filter id="shadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="4" y="4" width="1152" height="682" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="30" y="36" class="font title">Data Flow 1: Visitor Web Widget Message &#8594; LLM &#8594; Visitor Response</text>
+  <text x="30" y="56" class="font subtitle">Step-by-step lifecycle of a chat message from the browser widget through the Bot Harness, PHP-Resque, LLM, and NodeJS WebSockets</text>
+
+  <!-- Vertical Lifelines -->
+  <line x1="120" y1="138" x2="120" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="350" y1="138" x2="350" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="580" y1="138" x2="580" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="810" y1="138" x2="810" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="1040" y1="138" x2="1040" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- Actor Headers -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="80" width="180" height="56" rx="10" fill="#2563eb"/>
+    <text x="120" y="103" text-anchor="middle" class="font actor-title">Visitor Web Widget</text>
+    <text x="120" y="121" text-anchor="middle" class="font actor-sub">Browser (HTTP + WS)</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="260" y="80" width="180" height="56" rx="10" fill="#0284c7"/>
+    <text x="350" y="103" text-anchor="middle" class="font actor-title">LHC Core &amp; Bot Engine</text>
+    <text x="350" y="121" text-anchor="middle" class="font actor-sub">PHP Harness + MySQL</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="490" y="80" width="180" height="56" rx="10" fill="#d97706"/>
+    <text x="580" y="103" text-anchor="middle" class="font actor-title">Redis &amp; PHP-Resque</text>
+    <text x="580" y="121" text-anchor="middle" class="font actor-sub">Queue + Async Workers</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="720" y="80" width="180" height="56" rx="10" fill="#7c3aed"/>
+    <text x="810" y="103" text-anchor="middle" class="font actor-title">LLM / AI Provider</text>
+    <text x="810" y="121" text-anchor="middle" class="font actor-sub">OpenAI, Gemini, Ollama, n8n</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="950" y="80" width="180" height="56" rx="10" fill="#059669"/>
+    <text x="1040" y="103" text-anchor="middle" class="font actor-title">NodeJS-Helper</text>
+    <text x="1040" y="121" text-anchor="middle" class="font actor-sub">WebSockets (SocketCluster)</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- STEPS 1..9                                                            -->
+  <!-- ===================================================================== -->
+
+  <!-- Step 1: Widget -> LHC Core -->
+  <line x1="120" y1="176" x2="344" y2="176" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrow-blue)"/>
+  <circle cx="144" cy="176" r="11" fill="#2563eb"/>
+  <text x="144" y="180" text-anchor="middle" class="font step-num">1</text>
+  <rect x="162" y="152" width="174" height="19" rx="4" fill="#eff6ff"/>
+  <text x="249" y="165" text-anchor="middle" class="font step-label" style="fill:#1d4ed8;">Visitor sends message</text>
+  <text x="249" y="191" text-anchor="middle" class="font mono">HTTP POST addmsguser</text>
+
+  <!-- Step 2: LHC Core internal processing -->
+  <rect x="268" y="206" width="164" height="46" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+  <circle cx="282" cy="229" r="11" fill="#0284c7"/>
+  <text x="282" y="233" text-anchor="middle" class="font step-num">2</text>
+  <text x="300" y="224" class="font step-label" style="font-size:11px;">Save msg &amp; match trigger</text>
+  <text x="300" y="240" class="font step-detail">MySQL + chat_variables</text>
+
+  <!-- Step 3: LHC Core -> Redis & PHP-Resque -->
+  <line x1="350" y1="278" x2="574" y2="278" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow-orange)"/>
+  <circle cx="374" cy="278" r="11" fill="#d97706"/>
+  <text x="374" y="282" text-anchor="middle" class="font step-num">3</text>
+  <rect x="390" y="254" width="176" height="19" rx="4" fill="#fffbeb"/>
+  <text x="478" y="267" text-anchor="middle" class="font step-label" style="fill:#b45309;">Enqueue Bot REST API job</text>
+  <text x="478" y="293" text-anchor="middle" class="font step-detail">php-fpm returns immediately</text>
+
+  <!-- Step 4: PHP-Resque -> LLM -->
+  <line x1="580" y1="326" x2="804" y2="326" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrow-purple)"/>
+  <circle cx="604" cy="326" r="11" fill="#7c3aed"/>
+  <text x="604" y="330" text-anchor="middle" class="font step-num">4</text>
+  <rect x="620" y="302" width="176" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="708" y="315" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">Call LLM (Bot REST API)</text>
+  <text x="708" y="341" text-anchor="middle" class="font step-detail">Prompt + conversation memory + tools</text>
+
+  <!-- Step 5: LLM -> PHP-Resque -->
+  <line x1="810" y1="378" x2="586" y2="378" stroke="#7c3aed" stroke-width="2.4" stroke-dasharray="6 3" marker-end="url(#arrow-purple)"/>
+  <circle cx="786" cy="378" r="11" fill="#7c3aed"/>
+  <text x="786" y="382" text-anchor="middle" class="font step-num">5</text>
+  <rect x="606" y="354" width="172" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="692" y="367" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">SSE stream / JSON reply</text>
+  <text x="692" y="393" text-anchor="middle" class="font step-detail">Tokens, final text, or tool/trigger actions</text>
+
+  <!-- Optional Streaming Highlight Band -->
+  <rect x="104" y="408" width="952" height="82" rx="10" fill="#ecfdf5" fill-opacity="0.65" stroke="#a7f3d0" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <text x="116" y="424" class="font step-detail" style="fill:#047857; font-weight:700;">Optional real-time AI streaming (while LLM is generating)</text>
+
+  <!-- Step 6: PHP-Resque -> NodeJS (via Redis Pub/Sub) -->
+  <line x1="580" y1="444" x2="1034" y2="444" stroke="#059669" stroke-width="2.2" stroke-dasharray="6 3" marker-end="url(#arrow-emerald)"/>
+  <circle cx="604" cy="444" r="11" fill="#059669"/>
+  <text x="604" y="448" text-anchor="middle" class="font step-num">6</text>
+  <rect x="688" y="423" width="244" height="18" rx="4" fill="#ffffff"/>
+  <text x="810" y="436" text-anchor="middle" class="font step-label" style="fill:#047857;">Publish stream chunks via Redis Pub/Sub</text>
+
+  <!-- Step 7: NodeJS -> Visitor Web Widget -->
+  <line x1="1040" y1="476" x2="126" y2="476" stroke="#059669" stroke-width="2.2" stroke-dasharray="6 3" marker-end="url(#arrow-emerald)"/>
+  <circle cx="1016" cy="476" r="11" fill="#059669"/>
+  <text x="1016" y="480" text-anchor="middle" class="font step-num">7</text>
+  <rect x="404" y="455" width="272" height="18" rx="4" fill="#ffffff"/>
+  <text x="540" y="468" text-anchor="middle" class="font step-label" style="fill:#047857;">Push live tokens over WebSocket to Widget</text>
+
+  <!-- Step 8: PHP-Resque -> LHC Core (Save final reply & execute tools) -->
+  <line x1="580" y1="532" x2="356" y2="532" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow-orange)"/>
+  <circle cx="556" cy="532" r="11" fill="#d97706"/>
+  <text x="556" y="536" text-anchor="middle" class="font step-num">8</text>
+  <rect x="370" y="508" width="176" height="19" rx="4" fill="#fffbeb"/>
+  <text x="458" y="521" text-anchor="middle" class="font step-label" style="fill:#b45309;">Save final reply &amp; run tools</text>
+  <text x="458" y="547" text-anchor="middle" class="font step-detail">Write to MySQL, update state / triggers</text>
+
+  <!-- Step 9: LHC Core -> NodeJS -> Visitor Web Widget (Final message delivered) -->
+  <line x1="350" y1="584" x2="126" y2="584" stroke="#0284c7" stroke-width="2.4" marker-end="url(#arrow-sky)"/>
+  <circle cx="326" cy="584" r="11" fill="#0284c7"/>
+  <text x="326" y="588" text-anchor="middle" class="font step-num">9</text>
+  <rect x="136" y="560" width="180" height="19" rx="4" fill="#e0f2fe"/>
+  <text x="226" y="573" text-anchor="middle" class="font step-label" style="fill:#0369a1;">Final response rendered</text>
+  <text x="226" y="599" text-anchor="middle" class="font step-detail">Via NodeJS WS push (or HTTP sync)</text>
+
+  <!-- Footer Note -->
+  <rect x="30" y="626" width="1100" height="44" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.3"/>
+  <text x="48" y="645" class="font note-text"><tspan style="font-weight:700;">Without PHP-Resque / NodeJS (sync http mode):</tspan> Steps 3–5 run inline inside LHC Core while the HTTP request waits, then step 8 saves the reply to MySQL</text>
+  <text x="48" y="661" class="font note-text">and the Web Widget receives it on the next HTTP sync. Adding <tspan style="font-weight:700;">PHP-Resque + NodeJS</tspan> prevents php-fpm blocking and enables real-time AI streaming.</text>
+</svg>

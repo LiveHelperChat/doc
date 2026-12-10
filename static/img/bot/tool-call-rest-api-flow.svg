@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 755" width="1160" height="755" role="img" aria-labelledby="title-tool-call desc-tool-call">
+  <title id="title-tool-call">LLM Tool Call &amp; Third-Party REST API Execution Flow</title>
+  <desc id="desc-tool-call">Step-by-step data flow showing how Live Helper Chat sends tool definitions to an LLM, receives a tool-call intention, matches the corresponding bot trigger, calls a third-party REST API, sends the tool output back to the LLM, and delivers the final answer to the visitor.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 19px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12.5px; fill: #475569; }
+      .actor-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+      .actor-sub { font-size: 10.5px; fill: #f1f5f9; opacity: 0.92; }
+      .step-num { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .step-label { font-size: 11.5px; font-weight: 600; fill: #0f172a; }
+      .step-detail { font-size: 10.5px; fill: #475569; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; fill: #334155; }
+      .note-text { font-size: 11.5px; fill: #4c1d95; }
+    </style>
+
+    <filter id="shadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="4" y="4" width="1152" height="747" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="30" y="36" class="font title">Data Flow 3: LLM Tool Call (Intention) &#8594; Third-Party REST API Execution</text>
+  <text x="30" y="56" class="font subtitle">How the LHC Bot Harness handles an LLM function/tool call, executes a third-party REST API, and returns the grounded answer to the visitor</text>
+
+  <!-- Vertical Lifelines -->
+  <line x1="120" y1="138" x2="120" y2="674" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="350" y1="138" x2="350" y2="674" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="580" y1="138" x2="580" y2="674" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="810" y1="138" x2="810" y2="674" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="1040" y1="138" x2="1040" y2="674" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- Actor Headers -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="80" width="180" height="56" rx="10" fill="#2563eb"/>
+    <text x="120" y="103" text-anchor="middle" class="font actor-title">Visitor</text>
+    <text x="120" y="121" text-anchor="middle" class="font actor-sub">Web Widget / Telegram</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="260" y="80" width="180" height="56" rx="10" fill="#0284c7"/>
+    <text x="350" y="103" text-anchor="middle" class="font actor-title">LHC Bot Harness</text>
+    <text x="350" y="121" text-anchor="middle" class="font actor-sub">Main AI Trigger &amp; State</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="490" y="80" width="180" height="56" rx="10" fill="#7c3aed"/>
+    <text x="580" y="103" text-anchor="middle" class="font actor-title">LLM / AI Provider</text>
+    <text x="580" y="121" text-anchor="middle" class="font actor-sub">OpenAI, OpenRouter, Gemini</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="720" y="80" width="180" height="56" rx="10" fill="#d97706"/>
+    <text x="810" y="103" text-anchor="middle" class="font actor-title">LHC Tool Trigger</text>
+    <text x="810" y="121" text-anchor="middle" class="font actor-sub">Event = function name</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="950" y="80" width="180" height="56" rx="10" fill="#0d9488"/>
+    <text x="1040" y="103" text-anchor="middle" class="font actor-title">3rd-Party REST API</text>
+    <text x="1040" y="121" text-anchor="middle" class="font actor-sub">CRM, Orders, Billing, Auth</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- STEPS 1..3 (INITIAL PROMPT -> LLM RETURNS TOOL INTENTION)             -->
+  <!-- ===================================================================== -->
+
+  <!-- Step 1: Visitor -> LHC Bot Harness -->
+  <line x1="120" y1="172" x2="344" y2="172" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrow-blue)"/>
+  <circle cx="144" cy="172" r="11" fill="#2563eb"/>
+  <text x="144" y="176" text-anchor="middle" class="font step-num">1</text>
+  <rect x="162" y="148" width="174" height="19" rx="4" fill="#eff6ff"/>
+  <text x="249" y="161" text-anchor="middle" class="font step-label" style="fill:#1d4ed8;">Visitor asks question</text>
+  <text x="249" y="187" text-anchor="middle" class="font step-detail">"Where is my order #12345?"</text>
+
+  <!-- Step 2: LHC Bot Harness -> LLM -->
+  <line x1="350" y1="224" x2="574" y2="224" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrow-purple)"/>
+  <circle cx="374" cy="224" r="11" fill="#7c3aed"/>
+  <text x="374" y="228" text-anchor="middle" class="font step-num">2</text>
+  <rect x="388" y="200" width="180" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="478" y="213" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">Send message + tools[]</text>
+  <text x="478" y="239" text-anchor="middle" class="font mono">tools: [get_order_status, ...]</text>
+
+  <!-- Step 3: LLM -> LHC Bot Harness (Tool Call Intention) -->
+  <line x1="580" y1="278" x2="356" y2="278" stroke="#7c3aed" stroke-width="2.4" stroke-dasharray="6 3" marker-end="url(#arrow-purple)"/>
+  <circle cx="556" cy="278" r="11" fill="#7c3aed"/>
+  <text x="556" y="282" text-anchor="middle" class="font step-num">3</text>
+  <rect x="366" y="254" width="180" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="456" y="267" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">Return tool-call intention</text>
+  <text x="456" y="293" text-anchor="middle" class="font mono">get_order_status(order_id="12345")</text>
+
+  <!-- ===================================================================== -->
+  <!-- TOOL EXECUTION LOOP BAND (STEPS 4..7)                                 -->
+  <!-- ===================================================================== -->
+  <rect x="328" y="310" width="740" height="218" rx="12" fill="#fffbeb" fill-opacity="0.7" stroke="#fcd34d" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <text x="344" y="328" class="font step-detail" style="fill:#b45309; font-weight:700;">Tool Execution Phase &#8212; LHC Harness dispatches matched trigger &amp; calls 3rd-party REST API</text>
+
+  <!-- Step 4: LHC Bot Harness -> LHC Tool Trigger -->
+  <line x1="350" y1="356" x2="804" y2="356" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow-orange)"/>
+  <circle cx="374" cy="356" r="11" fill="#d97706"/>
+  <text x="374" y="360" text-anchor="middle" class="font step-num">4</text>
+  <rect x="444" y="335" width="290" height="18" rx="4" fill="#ffffff"/>
+  <text x="589" y="348" text-anchor="middle" class="font step-label" style="fill:#b45309;">Match trigger event: get_order_status</text>
+  <text x="589" y="371" text-anchor="middle" class="font mono">Pass parsed args (order_id=12345) &amp; call_id</text>
+
+  <!-- Step 5: LHC Tool Trigger -> 3rd-Party REST API -->
+  <line x1="810" y1="406" x2="1034" y2="406" stroke="#0d9488" stroke-width="2.4" marker-end="url(#arrow-teal)"/>
+  <circle cx="834" cy="406" r="11" fill="#0d9488"/>
+  <text x="834" y="410" text-anchor="middle" class="font step-num">5</text>
+  <rect x="848" y="382" width="180" height="19" rx="4" fill="#f0fdfa"/>
+  <text x="938" y="395" text-anchor="middle" class="font step-label" style="fill:#0f766e;">Execute 3rd-party REST API</text>
+  <text x="938" y="421" text-anchor="middle" class="font mono">GET /api/orders/12345</text>
+
+  <!-- Step 6: 3rd-Party REST API -> LHC Tool Trigger -->
+  <line x1="1040" y1="456" x2="816" y2="456" stroke="#0d9488" stroke-width="2.4" stroke-dasharray="6 3" marker-end="url(#arrow-teal)"/>
+  <circle cx="1016" cy="456" r="11" fill="#0d9488"/>
+  <text x="1016" y="460" text-anchor="middle" class="font step-num">6</text>
+  <rect x="834" y="432" width="174" height="19" rx="4" fill="#f0fdfa"/>
+  <text x="921" y="445" text-anchor="middle" class="font step-label" style="fill:#0f766e;">Return live API JSON</text>
+  <text x="921" y="471" text-anchor="middle" class="font mono">{"status":"Shipped","eta":"Fri"}</text>
+
+  <!-- Step 7: LHC Tool Trigger -> LHC Bot Harness -->
+  <line x1="810" y1="504" x2="356" y2="504" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow-orange)"/>
+  <circle cx="786" cy="504" r="11" fill="#d97706"/>
+  <text x="786" y="508" text-anchor="middle" class="font step-num">7</text>
+  <rect x="440" y="483" width="298" height="18" rx="4" fill="#ffffff"/>
+  <text x="589" y="496" text-anchor="middle" class="font step-label" style="fill:#b45309;">Store tool output &amp; continue AI trigger</text>
+  <text x="589" y="519" text-anchor="middle" class="font step-detail">(Or execute built-in action directly, e.g. transfer_operator)</text>
+
+  <!-- ===================================================================== -->
+  <!-- STEPS 8..10 (SEND TOOL RESULT TO LLM -> FINAL ANSWER TO VISITOR)      -->
+  <!-- ===================================================================== -->
+
+  <!-- Step 8: LHC Bot Harness -> LLM (function_call_output) -->
+  <line x1="350" y1="556" x2="574" y2="556" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrow-purple)"/>
+  <circle cx="374" cy="556" r="11" fill="#7c3aed"/>
+  <text x="374" y="560" text-anchor="middle" class="font step-num">8</text>
+  <rect x="386" y="532" width="184" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="478" y="545" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">Send function_call_output</text>
+  <text x="478" y="571" text-anchor="middle" class="font mono">call_id + {"status":"Shipped"...}</text>
+
+  <!-- Step 9: LLM -> LHC Bot Harness (Final natural-language reply) -->
+  <line x1="580" y1="606" x2="356" y2="606" stroke="#7c3aed" stroke-width="2.4" stroke-dasharray="6 3" marker-end="url(#arrow-purple)"/>
+  <circle cx="556" cy="606" r="11" fill="#7c3aed"/>
+  <text x="556" y="610" text-anchor="middle" class="font step-num">9</text>
+  <rect x="366" y="582" width="180" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="456" y="595" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">Generate final answer</text>
+  <text x="456" y="621" text-anchor="middle" class="font step-detail">Grounded in 3rd-party API data</text>
+
+  <!-- Step 10: LHC Bot Harness -> Visitor -->
+  <line x1="350" y1="652" x2="126" y2="652" stroke="#0284c7" stroke-width="2.6" marker-end="url(#arrow-sky)"/>
+  <circle cx="326" cy="652" r="11" fill="#0284c7"/>
+  <text x="326" y="656" text-anchor="middle" class="font step-num">10</text>
+  <rect x="136" y="628" width="180" height="19" rx="4" fill="#e0f2fe"/>
+  <text x="226" y="641" text-anchor="middle" class="font step-label" style="fill:#0369a1;">Deliver final response</text>
+  <text x="226" y="667" text-anchor="middle" class="font step-detail">"Order #12345 shipped, ETA Fri"</text>
+
+  <!-- Footer Note -->
+  <rect x="30" y="690" width="1100" height="44" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.3"/>
+  <text x="48" y="709" class="font note-text"><tspan style="font-weight:700;">Built-in actions vs. 3rd-party APIs:</tspan> A tool trigger can call any external REST API (steps 5&#8211;6) and send the result back to the LLM (steps 8&#8211;9),</text>
+  <text x="48" y="725" class="font note-text">or execute native LHC actions directly (such as <tspan style="font-weight:700;">transfer_operator</tspan>, sending buttons/forms, updating chat attributes, or sending email). All REST calls can run async via <tspan style="font-weight:700;">PHP-Resque</tspan>.</text>
+</svg>

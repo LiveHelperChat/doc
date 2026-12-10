@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 690" width="1160" height="690" role="img" aria-labelledby="title-tg-llm desc-tg-llm">
+  <title id="title-tg-llm">Telegram / 3rd-Party Channel to LLM Data Flow</title>
+  <desc id="desc-tg-llm">Step-by-step data flow showing a message from Telegram arriving at an LHC Incoming Webhook, flowing through the Bot Engine, Redis and PHP-Resque to the LLM via Bot REST API, and returning to Telegram through an outbound Webhook and Bot REST API.</desc>
+
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 19px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-size: 12.5px; fill: #475569; }
+      .actor-title { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+      .actor-sub { font-size: 10.5px; fill: #f1f5f9; opacity: 0.92; }
+      .step-num { font-size: 11px; font-weight: 700; fill: #ffffff; }
+      .step-label { font-size: 11.5px; font-weight: 600; fill: #0f172a; }
+      .step-detail { font-size: 10.5px; fill: #475569; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10px; fill: #334155; }
+      .note-text { font-size: 11.5px; fill: #155e75; }
+    </style>
+
+    <filter id="shadow" x="-4%" y="-6%" width="108%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.08"/>
+    </filter>
+
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0891b2"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488"/>
+    </marker>
+    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect x="4" y="4" width="1152" height="682" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="30" y="36" class="font title">Data Flow 2: Telegram / 3rd-Party Message &#8594; LLM &#8594; Reply to Telegram</text>
+  <text x="30" y="56" class="font subtitle">Same LLM flow when the first message arrives from Telegram, WhatsApp, or SMS via Incoming Webhooks and replies via an Outbound Webhook</text>
+
+  <!-- Vertical Lifelines -->
+  <line x1="120" y1="138" x2="120" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="350" y1="138" x2="350" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="580" y1="138" x2="580" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="810" y1="138" x2="810" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="1040" y1="138" x2="1040" y2="612" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- Actor Headers -->
+  <g filter="url(#shadow)">
+    <rect x="30" y="80" width="180" height="56" rx="10" fill="#0891b2"/>
+    <text x="120" y="103" text-anchor="middle" class="font actor-title">Telegram / 3rd-Party</text>
+    <text x="120" y="121" text-anchor="middle" class="font actor-sub">User App &amp; Channel API</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="260" y="80" width="180" height="56" rx="10" fill="#0d9488"/>
+    <text x="350" y="103" text-anchor="middle" class="font actor-title">Incoming Webhook</text>
+    <text x="350" y="121" text-anchor="middle" class="font actor-sub">/webhooks/incoming/&lt;id&gt;</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="490" y="80" width="180" height="56" rx="10" fill="#0284c7"/>
+    <text x="580" y="103" text-anchor="middle" class="font actor-title">LHC Bot &amp; Webhooks</text>
+    <text x="580" y="121" text-anchor="middle" class="font actor-sub">Harness, MySQL &amp; Hooks</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="720" y="80" width="180" height="56" rx="10" fill="#d97706"/>
+    <text x="810" y="103" text-anchor="middle" class="font actor-title">Redis &amp; PHP-Resque</text>
+    <text x="810" y="121" text-anchor="middle" class="font actor-sub">Async Background Workers</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="950" y="80" width="180" height="56" rx="10" fill="#7c3aed"/>
+    <text x="1040" y="103" text-anchor="middle" class="font actor-title">LLM / AI Provider</text>
+    <text x="1040" y="121" text-anchor="middle" class="font actor-sub">OpenAI, Gemini, Ollama, n8n</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- STEPS 1..9                                                            -->
+  <!-- ===================================================================== -->
+
+  <!-- Step 1: Telegram -> Incoming Webhook -->
+  <line x1="120" y1="174" x2="344" y2="174" stroke="#0891b2" stroke-width="2.4" marker-end="url(#arrow-cyan)"/>
+  <circle cx="144" cy="174" r="11" fill="#0891b2"/>
+  <text x="144" y="178" text-anchor="middle" class="font step-num">1</text>
+  <rect x="162" y="150" width="174" height="19" rx="4" fill="#ecfeff"/>
+  <text x="249" y="163" text-anchor="middle" class="font step-label" style="fill:#0e7490;">Telegram POSTs JSON</text>
+  <text x="249" y="189" text-anchor="middle" class="font mono">update_id, message.text, chat.id</text>
+
+  <!-- Step 2: Incoming Webhook -> LHC Bot Engine -->
+  <line x1="350" y1="224" x2="574" y2="224" stroke="#0d9488" stroke-width="2.4" marker-end="url(#arrow-teal)"/>
+  <circle cx="374" cy="224" r="11" fill="#0d9488"/>
+  <text x="374" y="228" text-anchor="middle" class="font step-num">2</text>
+  <rect x="388" y="200" width="180" height="19" rx="4" fill="#f0fdfa"/>
+  <text x="478" y="213" text-anchor="middle" class="font step-label" style="fill:#0f766e;">Create / append LHC chat</text>
+  <text x="478" y="239" text-anchor="middle" class="font step-detail">Map chat_external_id + iwh_id, run Bot</text>
+
+  <!-- Step 3: LHC Bot Engine -> Redis & PHP-Resque -->
+  <line x1="580" y1="276" x2="804" y2="276" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow-orange)"/>
+  <circle cx="604" cy="276" r="11" fill="#d97706"/>
+  <text x="604" y="280" text-anchor="middle" class="font step-num">3</text>
+  <rect x="620" y="252" width="176" height="19" rx="4" fill="#fffbeb"/>
+  <text x="708" y="265" text-anchor="middle" class="font step-label" style="fill:#b45309;">Enqueue Bot REST API job</text>
+  <text x="708" y="291" text-anchor="middle" class="font step-detail">Trigger matches &#8594; async LLM job</text>
+
+  <!-- Step 4: PHP-Resque -> LLM -->
+  <line x1="810" y1="326" x2="1034" y2="326" stroke="#7c3aed" stroke-width="2.4" marker-end="url(#arrow-purple)"/>
+  <circle cx="834" cy="326" r="11" fill="#7c3aed"/>
+  <text x="834" y="330" text-anchor="middle" class="font step-num">4</text>
+  <rect x="850" y="302" width="176" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="938" y="315" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">Call LLM (Bot REST API)</text>
+  <text x="938" y="341" text-anchor="middle" class="font step-detail">Prompt + chat_variables + tools</text>
+
+  <!-- Step 5: LLM -> PHP-Resque -->
+  <line x1="1040" y1="378" x2="816" y2="378" stroke="#7c3aed" stroke-width="2.4" stroke-dasharray="6 3" marker-end="url(#arrow-purple)"/>
+  <circle cx="1016" cy="378" r="11" fill="#7c3aed"/>
+  <text x="1016" y="382" text-anchor="middle" class="font step-num">5</text>
+  <rect x="836" y="354" width="172" height="19" rx="4" fill="#f5f3ff"/>
+  <text x="922" y="367" text-anchor="middle" class="font step-label" style="fill:#6d28d9;">Return AI response</text>
+  <text x="922" y="393" text-anchor="middle" class="font step-detail">Reply text or JSON trigger/tool actions</text>
+
+  <!-- Step 6: PHP-Resque -> LHC Bot Engine (Save reply & fire hook) -->
+  <line x1="810" y1="430" x2="586" y2="430" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow-orange)"/>
+  <circle cx="786" cy="430" r="11" fill="#d97706"/>
+  <text x="786" y="434" text-anchor="middle" class="font step-num">6</text>
+  <rect x="600" y="406" width="178" height="19" rx="4" fill="#fffbeb"/>
+  <text x="689" y="419" text-anchor="middle" class="font step-label" style="fill:#b45309;">Save reply &amp; fire hook</text>
+  <text x="689" y="445" text-anchor="middle" class="font mono">chat.web_add_msg_admin / bot msg</text>
+
+  <!-- Step 7: LHC Webhooks Engine internal condition check -->
+  <rect x="466" y="460" width="228" height="48" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/>
+  <circle cx="481" cy="484" r="11" fill="#7c3aed"/>
+  <text x="481" y="488" text-anchor="middle" class="font step-num">7</text>
+  <text x="499" y="479" class="font step-label" style="font-size:11px; fill:#6d28d9;">Webhook matches channel</text>
+  <text x="499" y="496" class="font mono">iwh_id = 1 / scope = telegram</text>
+
+  <!-- Step 8: LHC Webhooks -> Redis & PHP-Resque (Enqueue outbound reply) -->
+  <line x1="580" y1="536" x2="804" y2="536" stroke="#4f46e5" stroke-width="2.4" stroke-dasharray="5 3" marker-end="url(#arrow-indigo)"/>
+  <circle cx="604" cy="536" r="11" fill="#4f46e5"/>
+  <text x="604" y="540" text-anchor="middle" class="font step-num">8</text>
+  <rect x="616" y="512" width="184" height="19" rx="4" fill="#eef2ff"/>
+  <text x="708" y="525" text-anchor="middle" class="font step-label" style="fill:#4338ca;">Queue outbound reply job</text>
+  <text x="708" y="551" text-anchor="middle" class="font step-detail">Bot trigger &#8594; Telegram REST API</text>
+
+  <!-- Step 9: PHP-Resque -> Telegram Bot API (Deliver reply to user) -->
+  <line x1="810" y1="588" x2="126" y2="588" stroke="#0891b2" stroke-width="2.6" marker-end="url(#arrow-cyan)"/>
+  <circle cx="786" cy="588" r="11" fill="#0891b2"/>
+  <text x="786" y="592" text-anchor="middle" class="font step-num">9</text>
+  <rect x="272" y="564" width="388" height="20" rx="4" fill="#ecfeff"/>
+  <text x="466" y="578" text-anchor="middle" class="font step-label" style="fill:#0e7490;">POST Telegram Bot API (sendMessage) &#8594; User receives reply</text>
+  <text x="466" y="603" text-anchor="middle" class="font mono">{ "chat_id": "{{args.chat.incoming_chat.chat_external_id}}", "text": "{{msg}}" }</text>
+
+  <!-- Footer Note -->
+  <rect x="30" y="626" width="1100" height="44" rx="10" fill="#ecfeff" stroke="#67e8f9" stroke-width="1.3"/>
+  <text x="48" y="645" class="font note-text"><tspan style="font-weight:700;">Same pipeline for human operators:</tspan> If the bot transfers the chat to a human operator, the operator's reply fires the exact same hook (step 6&#8211;9),</text>
+  <text x="48" y="661" class="font note-text">so both AI replies and human agent replies are delivered back to Telegram / WhatsApp automatically using <tspan style="font-weight:700;">chat_external_id</tspan>.</text>
+</svg>

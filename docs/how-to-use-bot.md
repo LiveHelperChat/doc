@@ -60,6 +60,49 @@ The dashboard also has a "Bot chats" widget. Activating this widget will display
 
 ![](/img/bot/bot-building-workflow.png)
 
+## Data flow architecture (Bot, REST API, Webhooks, PHP-Resque, NodeJS & Elasticsearch)
+
+The diagram below shows how a visitor message from the **Web Widget** or a third-party channel such as **Telegram** flows through Live Helper Chat, how the bot harness calls external AI/APIs, and how background workers, real-time WebSockets and Elasticsearch fit together:
+
+![Live Helper Chat Data Flow Architecture](/img/bot/data-flow-architecture.svg)
+
+How the pieces work together:
+
+1. **Inbound message (Web Widget or Telegram / 3rd-party):**
+   * A **Web Widget** visitor sends messages over HTTP directly to the Live Helper Chat PHP core.
+   * **Telegram** (or WhatsApp, SMS, etc.) POSTs a JSON payload to an [Incoming Webhook](development/incoming-webhooks.md) (`/webhooks/incoming/<id>`), which extracts the message and `chat_external_id`, creates or appends to the LHC chat, and hands it to the bot engine.
+2. **Bot engine (Harness) & MySQL:**
+   * Live Helper Chat persists the chat, messages and conversation state (`chat_variables`) in **MySQL**.
+   * The bot engine matches triggers, events and conditions, executes built-in tools (text, buttons, transfer to human, **Bot REST API**), and fires internal hooks (`chat.addmsguser`, `chat.web_add_msg_admin`, `chat.close`, etc.).
+3. **Bot REST API & PHP-Resque (`lhc-php-resque`):**
+   * When a trigger calls an external AI/LLM (OpenAI, Gemini, Ollama, n8n, custom CRM) via [Bot REST API](bot/rest-api.md), it can run inline (`http` mode) or be queued through **Redis** to **PHP-Resque** background workers (`resque` mode) so slow API calls do not block `php-fpm`.
+   * Responses (text, streaming chunks, or JSON tool/trigger actions) are saved back into LHC and executed by the harness.
+4. **Webhooks -> Outbound channel replies:**
+   * [Webhooks](development/webhooks.md) (hook-based or continuous via cron) listen to LHC events (for example `chat.web_add_msg_admin` when an operator or bot replies), check conditions (such as `iwh_id` or `scope`), and trigger a **Bot REST API** call — ideally via **PHP-Resque** — to deliver the reply back to Telegram/WhatsApp using `chat_external_id`.
+5. **Real-time delivery via Redis & NodeJS-Helper:**
+   * LHC Core and PHP-Resque publish live events (new messages, typing indicators, and AI token streams) to **Redis** Pub/Sub.
+   * [NodeJS-Helper](node-js.md) pushes those updates over **WebSockets** directly to the **Visitor Web Widget** and **Operator Back Office**.
+6. **Search, views & analytics via Elasticsearch:**
+   * **Elasticsearch** stays synced with **MySQL** via cronjobs and PHP-Resque indexing jobs, powering fast full-text search, saved Views, high-volume statistics, sentiment analysis, and optional vector/RAG lookups.
+
+### Visitor Web Widget message to LLM flow
+
+Step-by-step data flow from the moment a visitor sends a message in the browser widget until they receive the LLM response (including optional real-time streaming via Redis + NodeJS):
+
+![Visitor Web Widget to LLM Data Flow](/img/bot/visitor-to-llm-flow.svg)
+
+### Telegram / 3rd-party channel message to LLM flow
+
+Same LLM flow when the message starts from Telegram, WhatsApp, or another external channel via an [Incoming Webhook](development/incoming-webhooks.md) and returns through an outbound [Webhook](development/webhooks.md) + [Bot REST API](bot/rest-api.md):
+
+![Telegram to LLM Data Flow](/img/bot/telegram-to-llm-flow.svg)
+
+### LLM tool call (intention) with third-party REST API flow
+
+When the LLM decides to invoke a tool/function instead of replying directly with text, the LHC bot harness matches the function name to a bot trigger, executes a third-party [Bot REST API](bot/rest-api.md) (or native LHC action), feeds the `function_call_output` back to the LLM, and delivers the final grounded reply to the visitor:
+
+![LLM Tool Call and Third-Party REST API Flow](/img/bot/tool-call-rest-api-flow.svg)
+
 ## Types of Bot Replies and Agent Tools
 
 *   Basic
