@@ -91,8 +91,18 @@ Few things
         Require ip 192.168.1.2/32
     </RequireAny>  
 </Location>
+#Group chat API (groupchat/sync, groupchat/addmessage) also accepts REST API credentials
+<Location ~ "/groupchat/.*">
+    SetEnvIf X-Forwarded-For "192.168.1.2" Remi
+    <RequireAny>
+        Require env Remi
+        Require ip 192.168.1.2/32
+    </RequireAny>  
+</Location>
 ```
+* Limit Rest API, group chat API and `site_admin` via Nginx. See [Restricting back office and REST API access by IP](nginx-configuration-tips.md#restricting-back-office-and-rest-api-access-by-ip) for a full example.
 * Note: Public REST API endpoints (`isonline`, `isonlinechat`, `isonlinedepartment`, `isonlineuser`, `onlineimage`, `lang`, `addmsguser`, `closechatasvisitor`) live under `/restapipublic/`, so restricting `/restapi/` (e.g. matching only the exact `restapi` path segment `~*(^|/)restapi(/|$)` in Nginx) keeps `/restapipublic/` and `/widgetrestapi/` working. Calls still hitting the deprecated `/restapi/*` paths are logged in the Audit log under the `depreciations` category.
+* Note: Besides the `restapi` module, the `groupchat` module (`groupchat/sync`, `groupchat/addmessage`) also authenticates REST API credentials, so restrict it the same way. `restapipublic/addmsguser` accepts REST API credentials only as an alternative to the visitor chat hash, so it must stay public.
 * Change default back office url `site_admin` to something else. This step has to be done after an installation. Before doing any changes please [disable cache](debug.md#disabling-cache)
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L35
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L97

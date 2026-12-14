@@ -238,6 +238,50 @@ location / {
 ```
 
 
+## Restricting back office and REST API access by IP
+
+The example below allows `site_admin` (back office), the REST API and the group chat API only from allowlisted IPs. Other requests to these paths get `403`.
+
+ * Only the exact `restapi` and `groupchat` path segments are matched, so the public `restapipublic` and `widgetrestapi` endpoints keep working.
+ * The `groupchat` module (`groupchat/sync`, `groupchat/addmessage`) also accepts REST API credentials, so it is restricted together with `restapi`.
+ * If you changed the default `site_admin` back office URL, replace `site_admin` with your own value.
+ * The `geo` and `map` blocks go in the `http` section. The `if` block goes in the `server` section.
+
+```apacheconf
+# Site Admin & REST API Access Control
+# =============================================================================
+geo $site_admin_ip_allowed {
+    default 0;
+    192.168.1.2 1;
+}
+
+map $uri $site_admin_request {
+    default 0;
+    ~*site_admin 1;
+    # Match only exact path segments so "restapipublic" and "widgetrestapi" remain accessible.
+    # "groupchat" endpoints (e.g. groupchat/sync, groupchat/addmessage) also accept REST API credentials.
+    ~*(^|/)(restapi|groupchat)(/|$) 1;
+}
+
+map "$site_admin_request:$site_admin_ip_allowed" $deny_site_admin {
+    default 0;
+    "1:0" 1;
+}
+
+# =============================================================================
+
+server {
+    # .......
+    # Deny only unallowlisted requests to site_admin, restapi or groupchat.
+    if ($deny_site_admin) {
+        return 403;
+    }
+    # .......
+}
+```
+
+If Nginx is behind another proxy or a load balancer, `geo` must see the real client IP. Configure the [realip module](https://nginx.org/en/docs/http/ngx_http_realip_module.html) (`set_real_ip_from`, `real_ip_header`) before relying on this allowlist.
+
 ## Using Nginx as a proxy server to LHC installation with limiting exposed URL's
 
 Please adjust to your needs.
@@ -423,7 +467,8 @@ server {
     #    proxy_pass $backend_server;
     # }
 
-    # Group Chat module. Can be used as API endpoint also.
+    # Group Chat module. Can be used as API endpoint also (accepts REST API credentials).
+    # If you enable it, limit it to trusted IPs the same way as the REST API module.
     # location ~ "^/([a-z]{2,3}/)?groupchat/(addmessage|sync)(/.*)?$" {
     #     proxy_pass $backend_server;
     # }
