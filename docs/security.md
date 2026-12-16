@@ -20,7 +20,7 @@ The **Status/security checks** table automatically highlights issues sorted by s
 * **Debug output** — flags if [`debug_output`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L13) is enabled in `settings/settings.ini.php` (see [Debug](debug.md)).
 * **iFrame embedding** — warns if [`allow_iframe`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L40-L41) is enabled (which sets `SameSite=None` on session cookies) and shows the configured `allow_iframe_domain`.
 * **Content Security Policy (CSP)** — checks whether [`csp`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L42-L47) is enabled, warns if it is in `report_only` mode (or lists the directives that are report-only when `report_only` is an array), and shows whether violation logging is active (see [Content Security Policy (CSP)](#content-security-policy-csp)).
-* **Password policy** — checks minimum password length (`>= 8`), failed login attempt limit, password expiration, and login IP restriction (see [Password requirements](users/password-requirements.md), `user/passwordrequirements`).
+* **Password policy** — checks minimum password length (`>= 8`), brute force protection ([failed login throttling by IP](#failed-login-throttling-by-ip) or the failed login limit that disables the account), password expiration, and login IP restriction (see [Password requirements](users/password-requirements.md), `user/passwordrequirements`).
 * **One login per account** — checks whether [`one_login_per_account`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L27) is enabled in `settings/settings.ini.php`.
 * **Back office URL** — checks whether the default `site_admin` back-office URL in [`default_admin_site_access`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L35) has been replaced with a custom site access (see [How to limit/protect back office access](#how-to-limitprotect-back-office-access)).
 * **Administrators** — reports the number of enabled administrator accounts and warns if any administrator still has autologin enabled (see [Users](users/users.md), `user/userlist`).
@@ -108,6 +108,58 @@ Few things
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L97
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L790
 * [Clear cache](system/clearing-cache.md#clear-cache) after those steps
+
+## Failed login throttling by IP
+
+Available since version 5.07.
+
+Live Helper Chat can block an IP address for a while after too many failed logins from it. This slows down password guessing without disabling any operator account.
+
+Configure it in:
+
+> System configuration > Users > Password requirements (`user/passwordrequirements`) > Failed login throttling by IP
+
+| Setting | Default | Description |
+|---|---|---|
+| Failed logins or password reset requests from one IP before it is blocked | empty (off) | Empty or `0` turns throttling off. We recommend `10`. |
+| Count failed logins in the last X minutes | `15` | Failures older than this are not counted. |
+| Block the IP for X minutes | `15` | How long the IP stays blocked. |
+| Never throttle these IP addresses | empty | IP addresses or ranges that are never blocked, separated by commas. Supports the same formats as the login IP restriction (`1.2.3.*`, `1.2.3.0/24`, `1.2.3.0-1.2.3.255`). |
+
+### How it works
+
+* Failed logins are counted per IP address for any username, including usernames that do not exist. This also covers attacks that try one password against many usernames.
+* Password reset requests (`user/forgotpassword`) are counted too, for any e-mail address. Failed logins and reset requests are counted separately, each against the same limit.
+* When either count reaches the limit, the IP can neither log in nor request a password reset until the block ends. After the block, counting starts again from zero.
+* A blocked IP is refused before the password is checked, so even a correct password is rejected during the block. The response says how many minutes are left and includes a `Retry-After` HTTP header. It does not reveal whether the username or e-mail exists.
+* The account itself is never disabled, so nobody can lock an operator out just by knowing their username.
+
+Throttling applies to:
+
+* Back office login (`user/login`)
+* Password reminder (`user/forgotpassword`)
+* [Mobile application](mobile.md) and XML API logins
+* [Rest API](development/rest-api.md) requests that use a username and password. Requests with an API key are not throttled.
+
+### Throttling or disabling the account
+
+**Maximum number of failed logins before account is disabled** in the same form disables the account until an administrator enables it again. Anyone who knows a username can use it to lock that operator out, so we recommend IP throttling instead and leaving that setting at `0`.
+
+### Audit
+
+Throttling events are listed in:
+
+> System configuration > Audit > Login history (`audit/loginhistory`)
+
+* Failed logins with an unknown username are shown with user ID `-` and the message *Unknown user.* The typed username is not stored, because people sometimes type their password into the username field.
+* Password reset requests are shown as *Password reset requested.*, with *Unknown e-mail.* when no account matches. The e-mail itself is not stored.
+* The start of each block is shown with a block icon, for example *IP blocked for 15 minute(s) after 10 failed logins in 15 minute(s).* Requests refused during a block are not logged, so an ongoing attack does not fill the table.
+
+### Things to check
+
+* **Shared IP addresses.** If many operators share one public IP (an office network or a VPN), their failed logins add up. A few mistyped passwords at the same time can block everyone behind that IP. Add such networks to **Never throttle these IP addresses**.
+* **Reverse proxy or load balancer.** Throttling uses the client IP Live Helper Chat detects. Behind a proxy, enable `proxy_mode` and set `trusted_proxies` in `settings/settings.ini.php`. Otherwise all requests appear to come from the proxy IP, and one attacker can block everyone.
+* **Database update.** Version 5.07 adds an `ip_type_ctime` index to the `lh_users_login` table for these lookups. Run the database update (`system/update`) after upgrading.
 
 ## Export hash
 
