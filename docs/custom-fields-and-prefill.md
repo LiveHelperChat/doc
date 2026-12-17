@@ -209,6 +209,35 @@ This future is usefull then user is logged and you want to pass let say logged u
 * req - field is required
 * show - (on - show this field only for online form, off - show this field only for offline form), if skipped for online and offline form field will be shown.
 
+### Restricting which variables visitors can pass
+
+:::caution
+`LHCChatOptions.attr` runs in the visitor's browser, so a visitor can add their own attributes (from the browser console or by calling the API directly). For this reason passing these attributes is **disabled by default** and has to be enabled explicitly. Never trust unencrypted `attr` values for authorization or identity.
+:::
+
+How each prefill option is limited:
+
+| Option | Accepts any name? |
+|---|---|
+| `LHCChatOptions.attr` | Disabled by default. When enabled, any name or only the listed ones (see below) |
+| `LHCChatOptions.attr_prefill` | No. Only built-in fields enabled in start chat form settings |
+| `LHCChatOptions.attr_prefill_admin` | No. Only custom fields defined in start chat form settings |
+| Chat variables (`jsvar`) | No. Only variables defined in `Additional chat variables` |
+
+To use `LHCChatOptions.attr`, open **Start chat form settings -> Additional form settings -> Custom JS attributes**:
+
+* **Enable custom variables passing (LHCChatOptions.attr)** unchecked (default) - all attributes passed by `LHCChatOptions.attr` are ignored.
+* Checked and **Allowed attribute names** is empty - any attribute name and value sent by the visitor is accepted and saved with the chat.
+* Checked and the list is not empty - only listed attributes are accepted. Enter one attribute `name` per line (case insensitive), e.g. `Bet ID`.
+
+Attributes that are not accepted are dropped silently, and their `req` flag is ignored. The setting is respected for both the online and offline forms, the start chat REST API, department-specific start chat settings, and the online visitor profile (attributes passed by `LHCChatOptions.attr` or the `onattr` argument are not saved to the online visitor either). Authenticated REST API calls updating an online visitor are not restricted.
+
+:::note
+If you upgrade from a version without this option and use `LHCChatOptions.attr`, enable it in the default start chat form settings and in every department-specific start chat settings you have, otherwise these attributes will no longer be saved.
+:::
+
+If you only need back office defined fields, the simplest option is to not use `LHCChatOptions.attr` at all. Use `attr_prefill_admin` for start chat form fields and [Additional chat variables](#how-to-pass-variable-defined-in-back-office-start-chat-form-settings-as-a-custom-field) for background data. For values the visitor must not change, use [encrypted attributes](#how-securely-pass-attributes).
+
 ### How to pass variable defined in back office start chat form settings as a custom field?
 
 While defining variable in `Custom fields` section of start chat form settings. Remember `Field identifier`. Let say in our scenario it's named `player_name`

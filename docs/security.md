@@ -109,6 +109,38 @@ Few things
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L790
 * [Clear cache](system/clearing-cache.md#clear-cache) after those steps
 
+## Blocking search engines (`robots.txt`)
+
+Live Helper Chat is an application, not a content site. Nothing in it (chat transcripts, widget pages, back office, REST API) should be crawled or indexed. It ships with a `robots.txt` in the web root (`lhc_web/robots.txt`) that blocks all crawlers:
+
+```text
+User-agent: *
+Disallow: /
+```
+
+* Embedding the widget on other websites is not affected. The widget loads in the visitor's browser, not through a crawler.
+* If your installation is missing this file (older versions or custom deployments), create `robots.txt` with the content above in the same directory as `index.php`.
+* If Live Helper Chat is installed in a subfolder of another website (e.g. `https://example.com/lhc_web/`), crawlers only read `robots.txt` from the domain root. Add `Disallow: /lhc_web/` to the main site's `robots.txt` instead.
+
+:::tip
+`robots.txt` is a request to well-behaved crawlers, not access control. Anyone can read it, and malicious bots ignore it.
+
+* Do not list secret paths in it, such as a custom back-office URL (see [How to limit/protect back office access](#how-to-limitprotect-back-office-access)). `Disallow: /` already covers everything without revealing any path.
+* A URL blocked by `robots.txt` can still appear in search results (without content) if other sites link to it. To keep pages out of the index, you can also send an `X-Robots-Tag` header. Crawlers only see this header on pages they are allowed to fetch. So if pages are already indexed, temporarily remove `Disallow: /` until they drop out, or use the search engine's removal tool (e.g. Google Search Console). Nginx example:
+
+```nginx
+add_header X-Robots-Tag "noindex, nofollow" always;
+```
+
+Apache example:
+
+```apacheconf
+Header always set X-Robots-Tag "noindex, nofollow"
+```
+
+* To really protect the back office and APIs, restrict access by IP as described above.
+:::
+
 ## Failed login throttling by IP
 
 Available since version 5.07.
