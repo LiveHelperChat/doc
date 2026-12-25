@@ -48,6 +48,7 @@ LHC_API.args = {
     offline_redirect: 'https://livehelperchat.com', // Redirect user to this page if chat is offline | Optional
                                                     // If embed mode is used and leave a message is disabled and offline_redirect is provided. Live Helper Chat will redirect customer to provided page.
     identifier : 'lhc', // Can be used for custom proactive invitation | Optional
+                        // Can be required to be passed encrypted. See `Protected arguments` section
     dep_default: 4,     // Department id which should be selected by default. Usefull in case you are passing more than one department | Optional
     department: [5,4,'alias-of-department'],  // If department has entered alias, chat can't be started with that departmnet if argumetn is not an alias
                                               // In combination with Start chat form settings `Requires pre-filled department` user won't be able to figureout existing departments in the system
@@ -55,6 +56,7 @@ LHC_API.args = {
     product: [4,5],     // Product to choose from | Optional
     csp: null,          // Content Securiy Policy
     priority: 10005,    // Set priority for started chat | Optional
+                        // Can be required to be passed encrypted. See `Protected arguments` section
     theme: 1,           // Set theme | Optional. Can be either theme number or alias
                         // <theme id> or 'alias-of-theme'
                         // If theme has alias set up. Theme can be set only using alias
@@ -62,8 +64,12 @@ LHC_API.args = {
                         // '1,2,'alias-of-theme'' OR [1,2,'alias-of-theme']
     domain : 'livehelperchat.com', // Domain, if you provide domain chat will work including subdomains | Optional
     subject_id : 5,      // Set subject id of the chat. Usefull for early classification of the chats. | Optional
+                         // Can be required to be passed encrypted. See `Protected arguments` section
     bot_id : 5,          // Set bot ID for this chat | Optional
-    triger_id : 5,       // Set trigger ID as argument. Usefull in case of testing or some fancy scenarios :) Trigger has to have checked `Can be passed as argument`
+                         // Can be required to be passed encrypted. See `Protected arguments` section
+    trigger_id : 5,      // Set trigger ID as argument. Usefull in case of testing or some fancy scenarios :) Trigger has to have checked `Can be passed as argument`
+                         // Works only together with a bot (`bot_id` or department bot)
+                         // Can be required to be passed encrypted. See `Protected arguments` section
     kcw : false,         // While chatting in the widget customer opens popup of the same chat. Should we keep chat in the widget? default - false | Optional
 
     // Read next section about callback function
@@ -73,7 +79,7 @@ LHC_API.args = {
                                 // Usefull in case you want to run widget, set UUID only after your app started or page loaded.
                                 // Also can be usefull if you want to show widget only to logged visiors.
                                 // If you vistor logins you can set
-                                // LHC_API.args.UUID = 'md5(user_id + some hash)';
+                                // LHC_API.args.UUID = 'md5(user_id + some hash)'; // `some hash` - long private secret, see `UUID` argument
                                 // window.$_LHC.init();
     before_init: function(inst) { // Called before Live Helper Chat starts it's workflow |  Optional
 
@@ -100,6 +106,7 @@ LHC_API.args = {
                            // See documentation from below how to change avatar on the fly 
     events:[{id:"birthday",val:"value"}], // Events to log for proactive chat invitation. `val` is optional | Optional
     tag: 'some_tag',        // Tag for proactive chat invitation | Optional
+                            // Can be required to be passed encrypted. See `Protected arguments` section
     conversion: 'oredered', // Conversionn | Optional
     pvhash : 'pvhash',  // Payment verify hash | Optional
     lang : 'lit/'       // Chat language | Optional
@@ -109,12 +116,20 @@ LHC_API.args = {
     check_messages : false, // By default proactive invitation is checked on page load and we determine is there any invitation pending based on present user state.
                             // But limitation of this is that if operator sends a message visitor seems this message only after page view.
                             // By having this enabled you increase server load but visitor won't need to reload page to see operator invitation message.
-    survey : 1,         // Survey Id. Department Survey id overrides this value. | Optional
+    survey : 1,         // Survey Id or alias. Department Survey id overrides this value. | Optional
+                        // If survey has alias set up, survey can be opened only using alias - 'alias-of-survey'
     operator : 1,       // To what opeartor chat should be assigned once it's started automaticaly. It's User ID | Optional
+                        // Can be required to be passed encrypted. See `Protected arguments` section
     scope_storage: false,    // Should we store Live Helper Chat related data within passed scope or use global one. `lhc` | Optional
     lhc_var: {},             // If you are passing variables you can modify this object and attribute would be updated automatically. E.g LHC_API.args.lhc_var.gender = 'some gender' | Optional
     UUID: null,              // While tracking online visitors we generate unique hash for each visitor. If you want to track back always same logged visitor. You can pass UUID as unique identifier for your logged vistior.
                              // This way previous chat history will show chats only by this UUID
+                             // A plain UUID has to be longer than 20 characters and contain only a-z A-Z 0-9 _ - . (max 50).
+                             // Shorter or invalid values are ignored and a random visitor ID is generated instead,
+                             // so e.g. a plain numeric user ID won't work - use 'md5(user_id + some hash)' instead.
+                             // Anyone who knows visitor UUID can see his chats, so UUID must not be guessable.
+                             // `some hash` has to be a long private secret kept on your server side. Never use plain user ID, e-mail or md5(user_id).
+                             // E.g. substr(hash_hmac('sha256', $userId, '<long private secret>'), 0, 40) - max length is 50 characters
     cookie_per_page : false  // (false | true | false | "/cookiepath"). Default value - false
                              // false - cookie will be set per domain. Same chat will be available across all pages where script is embeded.
                              // true - cookie will be set per page path. Cookie path argument is not set. Usefull if you want to have different instances of chat per page.
@@ -129,6 +144,79 @@ LHC_API.args = {
 })();
 </script>
 ```
+
+## Protected arguments
+
+Arguments passed in `LHC_API.args` are set in the visitor's browser, so a visitor can change them from the browser console. To stop visitors from setting these arguments themselves, you can require them to be passed encrypted.
+
+Navigate to **Start chat form settings -> Additional form settings -> Custom JS attributes** (default or department specific settings) and check arguments under `Widget arguments which have to be passed encrypted (LHC_API.args)`.
+
+Arguments which can be protected
+
+| Argument     | Value to encrypt                     | Notes                                                                                                   |
+|--------------|--------------------------------------|---------------------------------------------------------------------------------------------------------|
+| `priority`   | Priority number                      |                                                                                                         |
+| `subject_id` | Subject ID                           |                                                                                                         |
+| `bot_id`     | Bot ID                               |                                                                                                         |
+| `trigger_id` | Trigger ID                           | Trigger still has to have checked `Can be passed as argument`                                           |
+| `operator`   | Operator (user) ID                   |                                                                                                         |
+| `tag`        | Tag                                  | Comma separated tags (including ones added with `addTag`) are checked one by one. Only encrypted ones are kept. To force invitation encrypt `some_tag__reset` |
+| `identifier` | Identifier                           |                                                                                                         |
+| `ignore_bot` | `1`                                  | Passed as `api_data` attribute, see [Set custom content and start a chat](#set-custom-content-and-start-a-chat) |
+| `trigger_args` | Each value separately              | Passed as `api_data` attribute, see [How to send invisible message](#how-to-send-invisible-message-and-later-use-it-while-generating-first-response). Every value is bound to its own slot name (`message_invisible_1` ... `message_invisible_10`), not to `trigger_args`. Only valid values are kept |
+
+For checked arguments
+
+* Value has to be encrypted with the authenticated `AES-256-GCM` (`v2:`) format.
+* Value has to have expiration time - `__varex<unix_timestamp>` suffix.
+* Value has to be bound to the argument name. Argument name is used as variable identifier (AAD) e.g. `priority`, `operator`. Value encrypted for `operator` can't be used as `priority`.
+  `trigger_args` is the exception - every value is bound to its own slot name, e.g. the value of `{message_invisible_1}` to `message_invisible_1`. Value encrypted for `{message_invisible_1}` can't be used as `{message_invisible_2}`.
+* Encryption key is the one from department start chat form settings. If department does not have key set, the default settings key is used.
+* Plain, expired or otherwise invalid values are **ignored**, the same as if the argument was not passed at all. Chat is still started.
+
+Arguments which are not checked work as before - plain values are accepted.
+
+Encryption is the same as for [encrypted chat variables](custom-fields-and-prefill.md#how-securely-pass-attributes). Use [lhsecurity.php](https://github.com/LiveHelperChat/livehelperchat/blob/master/lhc_web/doc/autologin/lhsecurity.php) helper class.
+
+```php
+<?php
+$encryptionKey = '<your_secret_key>'; // Same key as in start chat form settings
+$expiresAt = time() + 3600;           // Valid for one hour
+?>
+<script>
+var LHC_API = LHC_API||{};
+LHC_API.args = {
+    mode: 'widget',
+    lhc_base_url: '//demo.livehelperchat.com/',
+    priority: '<?php echo lhSecurity::encrypt('10005__varex' . $expiresAt, $encryptionKey, 'priority'); ?>',
+    operator: '<?php echo lhSecurity::encrypt('1__varex' . $expiresAt, $encryptionKey, 'operator'); ?>',
+    tag: '<?php echo lhSecurity::encrypt('vip__varex' . $expiresAt, $encryptionKey, 'tag'); ?>'
+};
+</script>
+```
+
+`ignore_bot` example
+
+```php
+window.$_LHC.eventListener.emitEvent('sendChildEvent',[{'cmd' : 'attr_set', 'arg' : {'type':'attr_set','attr': ['api_data'], data : {'ignore_bot' : '<?php echo lhSecurity::encrypt('1__varex' . $expiresAt, $encryptionKey, 'ignore_bot'); ?>'}}}]);
+```
+
+`trigger_args` example. Each value is encrypted separately with its slot name as variable identifier.
+
+```php
+window.$_LHC.eventListener.emitEvent('sendChildEvent',[{'cmd' : 'attr_set', 'arg' : {'type':'attr_set','attr': ['api_data'], data : {'trigger_id' : 147, 'trigger_args' : {
+    '{message_invisible_1}' : '<?php echo lhSecurity::encrypt('Gold member__varex' . $expiresAt, $encryptionKey, 'message_invisible_1'); ?>',
+    '{message_invisible_2}' : '<?php echo lhSecurity::encrypt('Last order 1042__varex' . $expiresAt, $encryptionKey, 'message_invisible_2'); ?>'
+}}}}]);
+```
+
+You can generate test values in back office. In start chat form settings, `Test encryption` tool choose `Widget argument - <name>` (for `trigger_args` - `Widget argument - trigger_args {message_invisible_N}`). It will also show you PHP snippet.
+
+Few things to keep in mind
+
+* Value is checked once page loads and once chat starts. Use expiration time long enough to cover visitor stay on the page, or refresh values with page reloads.
+* Static URL (popup) arguments `/(priority)/`, `/(operator)/`, `/(bot)/`, `/(trigger)/`, `/(subject)/`, `/(identifier)/` follows the same rules. Popup generated by the widget converts encrypted values to URL safe format automatically (`+` -> `-`, `/` -> `_`, `=` -> `.`). If you are generating URL yourself, do the same replacement.
+* `survey` can't be protected. Instead set survey `Alias`. Survey with alias can be opened only by alias, and not by guessing numeric ID.
 
 ## Load callback function
 
@@ -551,11 +639,12 @@ Possible arguments. All arguments are optional. Most of the cases you can just o
 /(vid)/ -> visitiro unique hash.
 /(identifier)/<identifier hash>'
 /(inv)/<invitation_id>' - invitation to use
-/(survey)/<survey_id> - survey id to use
+/(survey)/<survey_id|survey_alias> - survey id or alias to use
 /(priority)/<priority> - priority to set
 /(operator)/<operator_id> - operator to set for pending chat
 /(bot)/<bot_id> - bot to use
 /(trigger)/<trigger_id> - trigger to use
+/(subject)/<subject_id> - subject to set
 /(mode)/<popup/embed> - default mode if popup. If you are planning to use it as iframe source set it to embed. This is only usefull if you want to have multiple chat's in the same page.
 ```
 
@@ -563,6 +652,8 @@ E.g
 > https://example.com/chat/start/(department)/4/(identifier)/lhc/(operator)/17/(survey)/1/(priority)/10005
 > https://example.com/chat/begin/(department)/4/(identifier)/lhc/(operator)/17/(survey)/1/(priority)/10005
 > https://example.com/chat/modal/(department)/4/(identifier)/lhc/(operator)/17/(survey)/1/(priority)/10005
+
+If argument is protected, pass encrypted value in URL safe format. See [Protected arguments](#protected-arguments).
 
 You can also [track events](chat/events-tracking.md) in static url.
 
@@ -788,6 +879,8 @@ With `postMessage` protocol
 window.parent.postMessage('lhc::addTag::["error_deposit"]','*');
 ```
 
+If `tag` is a [protected argument](#protected-arguments) pass encrypted tag instead. Plain tags are ignored.
+
 ### To make conversion
 
 Make conversion if something happens in the website and visitor got previously invitation with `Event id` equal to `ordered`
@@ -861,6 +954,10 @@ This script takes search query element value `document.getElementById('search-qu
 
 Change to yours `'trigger_id' : 147` trigger id. Trigger has to have checked `Can be passed as argument`
 
+`trigger_args` accepts `{message_invisible_1}` ... `{message_invisible_10}` keys with string or number values. Other keys are ignored.
+
+Values are set in the visitor's browser, so a visitor can change them. If the trigger uses them for something that matters (e.g. customer tier passed to AI), make `trigger_args` a [protected argument](#protected-arguments). Then every value has to be encrypted on your server side with its slot name as variable identifier, and plain values are ignored. A value typed by the visitor, like the search query in the sample below, can't be encrypted - keep `trigger_args` unprotected for such data.
+
 ```js
 function startChatAuto() {
     // Get user session
@@ -868,7 +965,43 @@ function startChatAuto() {
     // Chat has not started yet
     if (!chatParams['id'] && window.$_LHC.attributes['onlineStatus'].value == true) {
         // Prefill message field
-        window.$_LHC.eventListener.emitEvent('sendChildEvent',[{'cmd' : 'attr_set', 'arg' : {'type':'attr_set','attr': ['api_data'], data : {'trigger_id' : 147, 'trigger_args' : {'{message_invisible_1}' : document.getElementById('search-query').value }}}}]);
+        // `trigger_args` NOT protected - plain values are used as they are
+        window.$_LHC.eventListener.emitEvent('sendChildEvent', [{
+            'cmd': 'attr_set',
+            'arg': {
+                'type': 'attr_set',
+                'attr': ['api_data'],
+                'data': {
+                    'trigger_id': 147,
+                    'trigger_args': {
+                        '{message_invisible_1}': document.getElementById('search-query').value
+                    }
+                }
+            }
+        }]);
+
+        /* `trigger_args` protected - every value is encrypted on your server side while rendering the page
+         * (`$encryptionKey` and `$expiresAt` as in the `Protected arguments` section PHP example),
+         * with its own slot name as variable identifier, e.g. `message_invisible_1` for `{message_invisible_1}`.
+         * The browser only passes the token through. Plain values (like the search query above) are ignored.
+         * If `trigger_id` is protected too, pass it encrypted as well, bound to `trigger_id`.
+        window.$_LHC.eventListener.emitEvent('sendChildEvent', [{
+            'cmd': 'attr_set',
+            'arg': {
+                'type': 'attr_set',
+                'attr': ['api_data'],
+                'data': {
+                    // or plain 147 if `trigger_id` is not protected
+                    'trigger_id': '<?php echo lhSecurity::encrypt('147__varex' . $expiresAt, $encryptionKey, 'trigger_id'); ?>',
+                    'trigger_args': {
+                        '{message_invisible_1}': '<?php echo lhSecurity::encrypt($customerTier . '__varex' . $expiresAt, $encryptionKey, 'message_invisible_1'); ?>',
+                        '{message_invisible_2}': '<?php echo lhSecurity::encrypt($lastOrderId . '__varex' . $expiresAt, $encryptionKey, 'message_invisible_2'); ?>'
+                    }
+                }
+            }
+        }]);
+        */
+
         window.$_LHC.eventListener.emitEvent('sendChildEvent',[{'cmd' : 'attr_set', 'arg' : {'type':'attr_set','attr': ['chat_ui','auto_start'], data : true}}]);
         // Just delay a little bit so AI can generate it's answer meanwhile
         setTimeout(function(){
