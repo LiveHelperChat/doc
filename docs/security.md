@@ -61,45 +61,11 @@ https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee6
 
 Few things
 
-* Remove `index.php` from [URL](development/remove-index-php.md)
+* Remove `index.php` from [URL](development/remove-index-php.md) and enable [`strict_url`](development/remove-index-php.md#allowing-only-one-url-form-strict_url). Without `strict_url`, the back office can also be opened by other URLs, e.g. `/index.php/site_admin/user/login`, which path based rules may not match.
 * Limit what URL's are exposed to the [public, nginx example](nginx-configuration-tips.md)
 * Disable mobile app access. In `mobile/settings` do not enable `Enable mobile application and mobile notifications`
 * Disable [`disable_rest_api_by_user`](https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L26) It will disable mobile app also.
-* Limit Rest API and `site_admin` via apache E.g
-
-```apacheconf
-<Location "/site_admin/">
-    SetEnvIf X-Forwarded-For "192.168.1.2" Remi
-    <RequireAny>
-        Require env Remi
-        Require ip 192.168.1.2/32
-    </RequireAny>  
-</Location>
-#Allow sso for crm
-<Location ~ "/site_admin/ssoprovider/.*">
-    SetEnvIf X-Forwarded-For "192.168.1.2" Remi
-    <RequireAny>
-        Require env Remi
-        Require ip 192.168.1.2/32
-    </RequireAny>   
-</Location>
-#Allow Rest API (public/widget endpoints live under /restapipublic/ and /widgetrestapi/)
-<Location ~ "/restapi/.*">
-    SetEnvIf X-Forwarded-For "192.168.1.2" Remi
-    <RequireAny>
-        Require env Remi
-        Require ip 192.168.1.2/32
-    </RequireAny>  
-</Location>
-#Group chat API (groupchat/sync, groupchat/addmessage) also accepts REST API credentials
-<Location ~ "/groupchat/.*">
-    SetEnvIf X-Forwarded-For "192.168.1.2" Remi
-    <RequireAny>
-        Require env Remi
-        Require ip 192.168.1.2/32
-    </RequireAny>  
-</Location>
-```
+* Limit Rest API, group chat API and `site_admin` via Apache. See [Restricting access by IP in Apache](#restricting-access-by-ip-in-apache).
 * Limit Rest API, group chat API and `site_admin` via Nginx. See [Restricting back office and REST API access by IP](nginx-configuration-tips.md#restricting-back-office-and-rest-api-access-by-ip) for a full example.
 * Note: Public REST API endpoints (`isonline`, `isonlinechat`, `isonlinedepartment`, `isonlineuser`, `onlineimage`, `lang`, `addmsguser`, `closechatasvisitor`) live under `/restapipublic/`, so restricting `/restapi/` (e.g. matching only the exact `restapi` path segment `~*(^|/)restapi(/|$)` in Nginx) keeps `/restapipublic/` and `/widgetrestapi/` working. Calls still hitting the deprecated `/restapi/*` paths are logged in the Audit log under the `depreciations` category.
 * Note: Besides the `restapi` module, the `groupchat` module (`groupchat/sync`, `groupchat/addmessage`) also authenticates REST API credentials, so restrict it the same way. `restapipublic/addmsguser` accepts REST API credentials only as an alternative to the visitor chat hash, so it must stay public.
@@ -107,7 +73,49 @@ Few things
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L35
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L97
   * Change `site_admin` to something else in https://github.com/LiveHelperChat/livehelperchat/blob/5cc78ea50bb5dcbce325f3cee61d21f7aa04e5d5/lhc_web/settings/settings.ini.default.php#L790
-* [Clear cache](system/clearing-cache.md#clear-cache) after those steps
+* [Clear cache](system/clearing-cache.md) after those steps
+
+### Restricting access by IP in Apache
+
+Add this to the server or virtual host configuration. `<LocationMatch>` does not work in `.htaccess`. Replace `192.168.1.2` with your own IP.
+
+```apacheconf
+# Back office, Rest API and group chat API. Public endpoints live under /restapipublic/ and /widgetrestapi/
+# groupchat/sync and groupchat/addmessage also accept REST API credentials
+<LocationMatch "(^|/)(site_admin|restapi|groupchat)(/|$)">
+    Require ip 192.168.1.2
+</LocationMatch>
+
+# Exception, e.g. SSO for CRM. Has to be after the rule above
+<LocationMatch "^/site_admin/ssoprovider/">
+    Require ip 192.168.1.2 192.168.1.3
+</LocationMatch>
+```
+
+* Enable [`strict_url`](development/remove-index-php.md#allowing-only-one-url-form-strict_url) as well. These rules do not match a path with encoded slashes, such as `/x%2Findex.php%2Fsite_admin%2Fuser%2Flogin`.
+* Start exceptions with `^`. Without it, `/site_admin/user/login/site_admin/ssoprovider/` would also match the exception.
+* If you changed the default `site_admin` back office URL, replace `site_admin` with your own value.
+
+If Apache is behind a proxy or a load balancer, it sees the proxy IP instead of the visitor IP. Enable `mod_remoteip` and list only your own proxies:
+
+```apacheconf
+RemoteIPHeader X-Forwarded-For
+# IP or range of your proxy or load balancer
+RemoteIPInternalProxy 10.0.0.5
+```
+
+:::warning
+Do not allow access by checking the `X-Forwarded-For` header directly, e.g. `SetEnvIf X-Forwarded-For "192.168.1.2" ...` with `Require env ...`. Anyone can send this header. An earlier version of this page had such an example, so if you copied it, replace it with the rules above.
+:::
+
+Check from an IP which is not allowed. All of these have to return `403` or `404`:
+
+```shell
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/site_admin/user/login
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/index.php/site_admin/user/login
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/webhooks/incoming/index.php/site_admin/user/login
+curl -s -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-For: 192.168.1.2' https://example.com/site_admin/user/login
+```
 
 ## Blocking search engines (`robots.txt`)
 

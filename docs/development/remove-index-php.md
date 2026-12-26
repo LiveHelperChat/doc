@@ -4,52 +4,149 @@ title: How to remove index.php from URL?
 sidebar_label: Remove index.php
 ---
 
-In the `settings/settings.ini.php` file, change:
+By default, URLs contain `index.php`, e.g. `https://example.com/index.php/site_admin/user/login`. With `force_virtual_host` enabled, Live Helper Chat generates them without it: `https://example.com/site_admin/user/login`.
 
-```php
-'force_virtual_host' => false,
-```
+## Enabling `force_virtual_host`
 
-to:
+1. Make sure your web server sends all requests to `index.php`. See [Apache](#apache) or [Nginx](#nginx).
+2. Open `https://example.com/site_admin/user/login`. If the login page does not load, fix the web server configuration first.
+3. In the `settings/settings.ini.php` file, change:
+
+    ```php
+    'force_virtual_host' => false,
+    ```
+
+    to:
+
+    ```php
+    'force_virtual_host' => true,
+    ```
+
+4. [Clear the cache](../system/clearing-cache.md).
+
+:::note
+`force_virtual_host` only changes the URLs Live Helper Chat generates. Old URLs with `index.php` still work, so existing embed codes are not affected. To block them, enable [`strict_url`](#allowing-only-one-url-form-strict_url).
+:::
+
+## Allowing only one URL form (`strict_url`)
+
+Available since version 5.09.
+
+Live Helper Chat ignores everything in the path up to `index.php`. Without `strict_url`, all of these open the same login page:
+
+* `/site_admin/user/login`
+* `/index.php/site_admin/user/login`
+* `/webhooks/incoming/index.php/site_admin/user/login`
+* `/%73ite_admin/user/login`
+
+This matters if you [restrict the back office by path](../security.md#how-to-limitprotect-back-office-access) in a web server, proxy or firewall. A rule for `/site_admin/` does not match `/index.php/site_admin/`, so the restriction can be bypassed.
+
+To allow only the first form, enable both options in the `site` section of `settings/settings.ini.php`. Existing installations have to add the `strict_url` line:
 
 ```php
 'force_virtual_host' => true,
+'strict_url' => true,
 ```
 
-After this change, clear the cache in the back office.
+`strict_url` has no effect if `force_virtual_host` is `false`.
 
-Also, ensure that you:
+These URLs then return `404`:
 
-*   Have installed at least version 1.69.
-*   Have installed the application in the root folder of your domain or subdomain.
-*   Have copied the `.htaccess` file from `doc/http_conf_examples`.
-*   Note that there are a few samples provided. For Apache, the `.htaccess.example` file should be copied to the root folder and renamed to `.htaccess`.
+| URL | Reason |
+|---|---|
+| `/index.php/site_admin/user/login` | `index.php` anywhere in the path, including encoded |
+| `//site_admin/user/login`, `/site_admin//user/login` | Empty segment before the module or view |
+| `/%73ite_admin/user/login` | Encoded site access, module or view |
+| `/xx/user/login` | Two-letter prefix which is not in `available_site_access` |
 
-Here's an example of an `.htaccess` file:
+Parameters after the module and view can still contain encoded characters, and query strings are not checked.
 
-```apacheconfig
+### Before enabling
+
+Anything that still uses `/index.php/` in its URL stops working. Search your web server access log for `index.php` and update:
+
+* Widget embed codes on your websites (`lhc_base_url:'//example.com/index.php/'` becomes `lhc_base_url:'//example.com/'`).
+* Webhook URLs registered in third-party services.
+* REST API clients and the mobile app. In the app, uncheck "Append index.php to address".
+* Bookmarks and links in your own systems.
+
+### Checking that it works
+
+```shell
+# Expected 200, or 403 if your IP is not allowed
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/site_admin/user/login
+
+# Expected 404, or 403 if a web server rule blocks it first
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/index.php/site_admin/user/login
+curl -s -o /dev/null -w '%{http_code}\n' https://example.com/webhooks/incoming/index.php/site_admin/user/login
+```
+
+## Apache
+
+The `.htaccess` file is included in the `lhc_web` folder. If yours is missing or outdated, create it in the same folder as `index.php`. It also works if Live Helper Chat is installed in a subfolder. `mod_rewrite` and `mod_headers` have to be enabled, and `AllowOverride All` set for the folder.
+
+```apacheconf
 AddType application/wasm .wasm
 
-<Files ~ "\.(gif|jpe?g?|png|bmp|swf|css|js|svg|otf|eot|ttf|woff|woff2|swf|mp3|map|ogg|wasm|wav|pdf|ico|txt)$">
+<Files ~ "\.(gif|jpe?g?|png|bmp|swf|css|js|svg|otf|eot|ttf|woff|woff2|swf|mp3|ogg|wasm|wav|pdf|ico|txt)$">
   Header always Set Access-Control-Allow-Origin "*"
   Header always Set Access-Control-Allow-Methods: "GET, POST, OPTIONS, PUT, DELETE"
   Header always Set Access-Control-Allow-Headers: "Origin, X-Requested-With, Content-Type, Accept, API-Key, Authorization"
 </Files>
 
+# If above section does not work, try this one
+# <Files ~ "\.(gif|jpe?g?|png|bmp|swf|css|js|svg|otf|eot|ttf|woff|woff2|swf|mp3|ogg|wasm|wav|pdf|ico|txt)$">
+#  Header Set Access-Control-Allow-Origin "*"
+#  Header Set Access-Control-Allow-Methods: "GET, POST, OPTIONS, PUT, DELETE"
+#  Header Set Access-Control-Allow-Headers: "Origin, X-Requested-With, Content-Type, Accept, API-Key, Authorization"
+# </Files>
+
 RewriteEngine On
+RewriteCond %{HTTP:Authorization} ^(.*)
+RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
 
-# If, for some reason, you can't authenticate for the Rest API, try uncommenting the following lines:
-# https://stackoverflow.com/questions/26475885/authorization-header-missing-in-php-post-request
+# No directory listings
+Options -Indexes
 
-# RewriteCond %{HTTP:Authorization} ^(.*)
-# RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+# Apache port of the recommended nginx config, same evaluation order:
+#   1) static assets are served from disk
+#   2) private folders are never reachable directly
+#   3) everything else goes to the index.php front controller
+# Paths are relative to this .htaccess folder (never start them with "/"),
+# so the rules also work if the app is deployed into a sub-directory.
 
-# Adds support for URLs without index.php
-RewriteRule ^/var/[^/]+/cache/(stylesheets|images|javascripts?)/.* - [L]
-RewriteRule ^upgrade.php - [L]
-RewriteRule !\.(gif|jpe?g|png|bmp|css|js|xml|html|json|svg|ico|mp3|wasm|ogg|wav|ogv|swf|map|flv|otf|woff2|woff|eot|ttf)|var(.+)storage.pdf(.+)\.pdf$ index.php
+# 1. Static files: design/*, extension/<ext>/design/*,
+#    cache/compiledtemplates/*.css|js and uploads in var/*
+RewriteRule \.(gif|jpe?g|png|bmp|css|js|svg|otf|eot|ttf|woff|woff2|mp3|ogg|wasm|wav|pdf|ico|txt)$ - [L]
+
+# 2. Private folders (nginx: albums|bin|var|lib|cache|doc|settings|pos|modules)
+#    plus the remaining app sources. Never execute/disclose anything from them.
+RewriteRule ^(albums|bin|var|lib|cache|doc|settings|pos|modules|extension|translations|cli|tests|ezcomponents|node_modules)(/|$) - [F,L]
+
+# Uncomment if you are planning to do updates through upgrade.php script directly
+# RewriteRule ^upgrade\.php$ - [L]
+
+# 3. Front controller: site_admin/, chat/, file/, restapi/, mailconv/ ...
+RewriteRule ^ index.php [L]
 
 DirectoryIndex index.php
 ```
 
-For Nginx, refer to [Nginx configuration tips](..//nginx-configuration-tips.md).
+### Encoded slashes (`%2F`)
+
+Some URLs contain an encoded slash, e.g. the page to return to after login: `/site_admin/user/login/(r)/...%2F...`. By default, Apache returns `404` for them. To allow them, add `AllowEncodedSlashes NoDecode` to the virtual host:
+
+```apacheconf
+<VirtualHost *:80>
+    DocumentRoot /var/www/html
+    AllowEncodedSlashes NoDecode
+</VirtualHost>
+```
+
+* Add it to every `<VirtualHost>`, including `*:443`. Virtual hosts do not inherit it from the main configuration, and it does not work in `.htaccess`.
+* Use `NoDecode`, not `On`. With `On`, Apache treats `%2F` as a real folder separator.
+* Enable [`strict_url`](#allowing-only-one-url-form-strict_url) together with it if you restrict access by path. URLs such as `/webhooks/incoming/x%2Findex.php%2Fsite_admin%2Fuser%2Flogin` are no longer rejected by Apache itself.
+
+## Nginx
+
+Refer to [Nginx configuration tips](../nginx-configuration-tips.md). Encoded slashes work without additional configuration.

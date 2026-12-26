@@ -245,6 +245,7 @@ The example below allows `site_admin` (back office), the REST API and the group 
  * Only the exact `restapi` and `groupchat` path segments are matched, so the public `restapipublic` and `widgetrestapi` endpoints keep working.
  * The `groupchat` module (`groupchat/sync`, `groupchat/addmessage`) also accepts REST API credentials, so it is restricted together with `restapi`.
  * If you changed the default `site_admin` back office URL, replace `site_admin` with your own value.
+ * Enable [`strict_url`](development/remove-index-php.md#allowing-only-one-url-form-strict_url) as an additional protection, so that each page can be opened by one URL form only.
  * The `geo` and `map` blocks go in the `http` section. The `if` block goes in the `server` section.
 
 ```apacheconf
@@ -288,6 +289,10 @@ Please adjust to your needs.
 
  * Only chat module is exposed without mobile app support.
  * NodeJS Extension and websockets taken into account.
+
+:::warning
+Enable [`strict_url`](development/remove-index-php.md#allowing-only-one-url-form-strict_url) in the Live Helper Chat installation behind this proxy. Without it, an allowed path can be used to open the back office, e.g. `/webhooks/incoming/index.php/site_admin/user/login` matches the webhooks rule below.
+:::
 
 ```apacheconf
 server {
